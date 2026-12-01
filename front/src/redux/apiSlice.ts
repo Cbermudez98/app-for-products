@@ -7,11 +7,20 @@ export const apiSlice = createApi({
   baseQuery: fetchBaseQuery({
     baseUrl: ENV.BACKEND_API_URL,
   }),
+  tagTypes: ["Product"],
   endpoints: (builder) => ({
     getProducts: builder.query<IProduct[], void>({
       query: () => "/products",
+      providesTags: ["Product"],
+    }),
+    getProductById: builder.query<IProduct, string>({
+      query: (uuid) => `/products/${uuid}`,
+      providesTags: ["Product"],
     }),
   }),
 });
 
-export const { useGetProductsQuery } = apiSlice;
+export const {
+  useGetProductsQuery,
+  useGetProductByIdQuery,
+} = apiSlice;
