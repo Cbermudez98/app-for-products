@@ -7,4 +7,9 @@ export const CONSTANTS = {
   GET_ENCRYPTION_KEY_USE_CASE: 'get-encryption-key-use-case',
   PAYMENT_GATEWAY_PORT: 'payment-gateway-port',
   PAYMENT_CLIENT_PORT: 'payment-client-port',
+  CREATE_TRANSACTION_USE_CASE: 'create-transaction-use-case',
+  GET_TRANSACTION_USE_CASE: 'get-transaction-use-case',
+  SYNC_TRANSACTION_USE_CASE: 'sync-transaction-use-case',
+  TRANSACTION_PORT: 'transaction-port',
+  FEES: 'fees',
 } as const;

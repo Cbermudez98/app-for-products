@@ -1,0 +1,78 @@
+import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { CONSTANTS } from '@modules/core/application/constants/constants';
+import { IUseCasePort } from '@modules/core/application/ports/user-case.port';
+import { IEnv } from '@modules/core/infrastructure/config/env.schema';
+import { IPaymentGatewayPort } from '@modules/payments/domain/port/payment-gateway.port';
+import { PaymentsModule } from '@modules/payments/infrastructure/payments.module';
+import { CreateTransactionUseCase } from '../application/create-transaction-use-case';
+import { GetTransactionUseCase } from '../application/get-transaction-use-case';
+import { SyncTransactionUseCase } from '../application/sync-transaction-use-case';
+import { IFees, ITransaction } from '../domain/entity/transaction.entity';
+import { ITransactionPort } from '../domain/port/transaction.port';
+import { TransactionController } from './controllers/transaction.controller';
+import { CustomerEntity } from './entity/customer.entity';
+import { DeliveryEntity } from './entity/delivery.entity';
+import { TransactionEntity } from './entity/transaction.entity';
+import { TransactionSyncService } from './services/transaction-sync.service';
+import { TransactionService } from './services/transaction.service';
+
+@Module({
+  imports: [
+    TypeOrmModule.forFeature([
+      TransactionEntity,
+      CustomerEntity,
+      DeliveryEntity,
+    ]),
+    PaymentsModule,
+  ],
+  providers: [
+    TransactionSyncService,
+    {
+      provide: CONSTANTS.TRANSACTION_PORT,
+      useClass: TransactionService,
+    },
+    {
+      provide: CONSTANTS.FEES,
+      useFactory: (configService: ConfigService<IEnv, true>): IFees => ({
+        baseFeeInCents: configService.get('BASE_FEE_IN_CENTS', { infer: true }),
+        deliveryFeeInCents: configService.get('DELIVERY_FEE_IN_CENTS', {
+          infer: true,
+        }),
+      }),
+      inject: [ConfigService],
+    },
+    {
+      provide: CONSTANTS.SYNC_TRANSACTION_USE_CASE,
+      useFactory: (
+        transaction: ITransactionPort,
+        gateway: IPaymentGatewayPort,
+      ) => new SyncTransactionUseCase(transaction, gateway),
+      inject: [CONSTANTS.TRANSACTION_PORT, CONSTANTS.PAYMENT_GATEWAY_PORT],
+    },
+    {
+      provide: CONSTANTS.CREATE_TRANSACTION_USE_CASE,
+      useFactory: (
+        transaction: ITransactionPort,
+        gateway: IPaymentGatewayPort,
+        fees: IFees,
+      ) => new CreateTransactionUseCase(transaction, gateway, fees),
+      inject: [
+        CONSTANTS.TRANSACTION_PORT,
+        CONSTANTS.PAYMENT_GATEWAY_PORT,
+        CONSTANTS.FEES,
+      ],
+    },
+    {
+      provide: CONSTANTS.GET_TRANSACTION_USE_CASE,
+      useFactory: (
+        transaction: ITransactionPort,
+        sync: IUseCasePort<ITransaction, ITransaction>,
+      ) => new GetTransactionUseCase(transaction, sync),
+      inject: [CONSTANTS.TRANSACTION_PORT, CONSTANTS.SYNC_TRANSACTION_USE_CASE],
+    },
+  ],
+  controllers: [TransactionController],
+})
+export class TransactionsModule {}
