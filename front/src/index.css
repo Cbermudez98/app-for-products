@@ -8,6 +8,15 @@
   --color-border: #e2e5ea;
   --color-text: #1f2937;
   --color-text-muted: #6b7280;
+  --color-on-card: #ffffff;
+  --color-card-generic-start: #273440;
+  --color-card-generic-end: #0f1d2b;
+  --color-card-visa-start: #2d58e2;
+  --color-card-visa-end: #182e78;
+  --color-card-mastercard-start: #ff416c;
+  --color-card-mastercard-end: #ff4b2b;
+  --color-mastercard-left: #c4001a;
+  --color-mastercard-right: #ffcc00;
 }
 
 * {
