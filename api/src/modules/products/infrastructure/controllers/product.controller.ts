@@ -2,6 +2,7 @@ import { Controller, Get, Inject, Param } from '@nestjs/common';
 import { CONSTANTS } from '@modules/core/application/constants/constants';
 import { type IUseCasePort } from '@modules/core/application/ports/user-case.port';
 import { IProduct } from '@modules/products/domain/entity/product.entity';
+import { UuidPipe } from '@modules/shared/infrastructure/pipes/uuid.pipe';
 
 @Controller('products')
 export class ProductController {
@@ -21,7 +22,7 @@ export class ProductController {
   }
 
   @Get('/:id')
-  async getProduct(@Param('id') id: string) {
+  async getProduct(@Param('id', UuidPipe) id: string) {
     return this.getProductByIdUseCase.execute(id);
   }
 }

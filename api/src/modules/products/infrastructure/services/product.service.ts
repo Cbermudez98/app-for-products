@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 
 import { IProductPort } from '@modules/products/domain/port/product.port';
 import { IProduct } from '@modules/products/domain/entity/product.entity';
+import { ProductNotFoundError } from '@modules/products/domain/errors/product.errors';
 import { ProductEntity } from '../entity/product.entity';
 
 @Injectable()
@@ -21,7 +22,7 @@ export class ProductService implements IProductPort {
     const product = await this.productRepository.findOneBy({
       uuid: id,
     });
-    if (!product) throw new Error('Product not found');
+    if (!product) throw new ProductNotFoundError(id);
     return product;
   }
 }
