@@ -1,29 +1,27 @@
 import { Injectable } from '@nestjs/common';
-import { faker } from '@faker-js/faker';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
 
 import { IProductPort } from '@modules/products/domain/port/product.port';
 import { IProduct } from '@modules/products/domain/entity/product.entity';
+import { ProductEntity } from '../entity/product.entity';
 
 @Injectable()
 export class ProductService implements IProductPort {
-  private products: IProduct[] = [];
+  constructor(
+    @InjectRepository(ProductEntity)
+    private readonly productRepository: Repository<ProductEntity>,
+  ) {}
 
   async getProducts(): Promise<IProduct[]> {
-    const createProduct = (): IProduct => ({
-      uuid: faker.string.uuid(),
-      name: faker.commerce.productName(),
-      description: faker.commerce.productDescription(),
-      price: Number(faker.commerce.price({ min: 10, max: 500 })),
-      stock: faker.number.int({ min: 10, max: 20 }),
-      image: faker.image.url(),
+    return this.productRepository.find({ order: { name: 'ASC' } });
+  }
+
+  async getProductById(id: IProduct['uuid']): Promise<IProduct> {
+    const product = await this.productRepository.findOneBy({
+      uuid: id,
     });
-
-    if (!this.products.length) {
-      this.products = faker.helpers.multiple(createProduct, {
-        count: 10,
-      });
-    }
-
-    return await Promise.resolve(this.products);
+    if (!product) throw new Error('Product not found');
+    return product;
   }
 }
