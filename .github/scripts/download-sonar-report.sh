@@ -25,11 +25,11 @@ get() {
 get_pages() {
   local path="$1" name="$2" page=1 total
   shift 2
-  while [ "$page" -le "$max_pages" ]; do
+  while [[ "$page" -le "$max_pages" ]]; do
     get "$path" "${name}-${page}.json" "$@" \
       --data-urlencode "ps=${page_size}" --data-urlencode "p=${page}"
     total="$(jq -r '.paging.total' "${output}/${name}-${page}.json")"
-    [ $((page * page_size)) -lt "$total" ] || break
+    [[ $((page * page_size)) -lt "$total" ]] || break
     page=$((page + 1))
   done
 }

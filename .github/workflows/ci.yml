@@ -63,7 +63,7 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
           cache-dependency-path: ${{ matrix.project }}/package-lock.json
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - name: Run tests with minimum coverage
         run: >-
           npm run test:cov --
