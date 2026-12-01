@@ -1,3 +1,32 @@
+import type { ICustomer } from "./customer.interface";
+
+export type PaymentStatus =
+  | "PENDING"
+  | "APPROVED"
+  | "DECLINED"
+  | "VOIDED"
+  | "ERROR";
+
+export type DeliveryStatus =
+  | "PENDING"
+  | "ASSIGNED"
+  | "CANCELLED"
+  | "OUT_OF_STOCK";
+
+export interface IFees {
+  baseFeeInCents: number;
+  deliveryFeeInCents: number;
+}
+
+export interface ITransaction extends IFees {
+  uuid: string;
+  productUuid: string;
+  status: PaymentStatus;
+  deliveryStatus: DeliveryStatus;
+  productAmountInCents: number;
+  totalInCents: number;
+}
+
 export interface IContract {
   token: string;
   url: string;
@@ -10,6 +39,16 @@ export interface IAcceptance {
 
 export interface IEncryptionKey {
   publicKey: string;
+}
+
+export interface ICreateTransaction {
+  uuid: string;
+  productUuid: string;
+  cardToken: string;
+  termsToken: string;
+  personalDataToken: string;
+  customer: Pick<ICustomer, "firstName" | "lastName" | "email" | "phone">;
+  delivery: Pick<ICustomer, "address" | "department" | "city">;
 }
 
 export interface ICard {

@@ -7,6 +7,7 @@ import App from "./App.tsx";
 import { Provider } from "react-redux";
 import { storeProduct } from "./redux/store.ts";
 import { ProductDetail } from "./pages/productDetails/Index.tsx";
+import { TransactionResult } from "./pages/transactionResult/Index.tsx";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -15,6 +16,10 @@ createRoot(document.getElementById("root")!).render(
         <Routes>
           <Route path="/" element={<App />}></Route>
           <Route path="/products/:uuid" element={<ProductDetail />}></Route>
+          <Route
+            path="/transactions/:uuid"
+            element={<TransactionResult />}
+          ></Route>
         </Routes>
       </BrowserRouter>
     </Provider>

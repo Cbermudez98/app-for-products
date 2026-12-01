@@ -3,7 +3,10 @@ import { ENV } from "../utils/env/env";
 import type { IProduct } from "../interfaces/products.interface";
 import type {
   IAcceptance,
+  ICreateTransaction,
   IEncryptionKey,
+  IFees,
+  ITransaction,
 } from "../interfaces/payment.interface";
 
 export const apiSlice = createApi({
@@ -30,6 +33,16 @@ export const apiSlice = createApi({
       query: () => "/payments/encryption-key",
       keepUnusedDataFor: 0,
     }),
+    getFees: builder.query<IFees, void>({
+      query: () => "/transactions/fees",
+      keepUnusedDataFor: 0,
+    }),
+    createTransaction: builder.mutation<ITransaction, ICreateTransaction>({
+      query: (body) => ({ url: "/transactions", method: "POST", body }),
+    }),
+    getTransaction: builder.query<ITransaction, string>({
+      query: (uuid) => `/transactions/${encodeURIComponent(uuid)}`,
+    }),
   }),
 });
 
@@ -38,4 +51,7 @@ export const {
   useGetProductByIdQuery,
   useGetAcceptanceQuery,
   useLazyGetEncryptionKeyQuery,
+  useGetFeesQuery,
+  useCreateTransactionMutation,
+  useGetTransactionQuery,
 } = apiSlice;

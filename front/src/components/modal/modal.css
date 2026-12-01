@@ -1,0 +1,66 @@
+.modal {
+  width: calc(100% - 32px);
+  max-width: 520px;
+  max-height: calc(100dvh - 32px);
+  padding: 24px;
+  overflow: hidden auto;
+  background-color: var(--color-surface);
+  border: none;
+  border-radius: 8px;
+  color: var(--color-text);
+}
+
+.modal::backdrop {
+  background-color: var(--color-overlay);
+}
+
+.modal--backdrop {
+  width: 100%;
+  max-height: 85dvh;
+  margin: auto auto 0;
+  border-radius: 16px 16px 0 0;
+  animation: modal-slide-up 0.3s ease-out;
+}
+
+.modal__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.modal__title {
+  margin: 0;
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.modal__close {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.modal__close:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@keyframes modal-slide-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal--backdrop {
+    animation: none;
+  }
+}
