@@ -4,5 +4,6 @@ export interface IProduct {
   description: string;
   price: number;
   stock: number;
+  available: number;
   image: string;
 }

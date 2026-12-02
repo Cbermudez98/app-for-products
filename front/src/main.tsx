@@ -8,7 +8,7 @@ import { Provider } from "react-redux";
 import { storeProduct } from "./redux/store.ts";
 import { Header } from "./components/header/Index.tsx";
 import { Toast } from "./components/toast/Index.tsx";
-import { RecoverPayment } from "./components/recoverPayment/Index.tsx";
+import { PaymentTracker } from "./components/paymentTracker/Index.tsx";
 import { ProductDetail } from "./pages/productDetails/Index.tsx";
 import { Transactions } from "./pages/transactions/Index.tsx";
 import { TransactionResult } from "./pages/transactionResult/Index.tsx";
@@ -17,7 +17,7 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <Provider store={storeProduct}>
       <BrowserRouter>
-        <RecoverPayment />
+        <PaymentTracker />
         <Toast />
         <Header />
         <Routes>

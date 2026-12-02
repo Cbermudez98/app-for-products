@@ -5,12 +5,17 @@ import type { ICustomer } from "../../interfaces/customer.interface";
 import type { ICard } from "../../interfaces/payment.interface";
 import type { IProduct } from "../../interfaces/products.interface";
 import {
+  apiSlice,
   useCreateTransactionMutation,
   useGetAcceptanceQuery,
   useGetFeesQuery,
   useLazyGetEncryptionKeyQuery,
 } from "../../redux/apiSlice";
-import { cancelPayment, startPayment } from "../../redux/checkoutSlice";
+import {
+  closeCheckout,
+  finishPayment,
+  startPayment,
+} from "../../redux/checkoutSlice";
 import { addTransaction, removeTransaction } from "../../redux/historySlice";
 import { hideToast, showToast } from "../../redux/toastSlice";
 import { tokenizeCard } from "../../utils/payment/tokenizeCard";
@@ -20,7 +25,6 @@ import { Modal } from "../modal/Index";
 import { PaymentSummary } from "../paymentSummary/Index";
 import { StatusMessage } from "../statusMessage/Index";
 
-// Debe coincidir con la animación de salida en creditCard.css
 const LEAVE_MS = 600;
 
 interface ICheckoutModalProps {
@@ -29,7 +33,6 @@ interface ICheckoutModalProps {
 }
 
 interface ICheckoutData {
-  // Identifica este intento: repetirlo nunca cobra dos veces
   uuid: string;
   customer: ICustomer;
   card: ICard;
@@ -56,6 +59,9 @@ export const CheckoutModal = ({ product, onClose }: ICheckoutModalProps) => {
     setCheckout(null);
     setIsLeaving(true);
     await new Promise((resolve) => setTimeout(resolve, LEAVE_MS));
+    dispatch(hideToast());
+    dispatch(closeCheckout());
+    dispatch(apiSlice.util.invalidateTags(["Product"]));
     navigate(`/transactions/${uuid}`);
   };
 
@@ -107,7 +113,7 @@ export const CheckoutModal = ({ product, onClose }: ICheckoutModalProps) => {
     } catch (paymentError) {
       const status = (paymentError as { status?: number | string }).status;
       if (typeof status === "number" && status < 500) {
-        dispatch(cancelPayment());
+        dispatch(finishPayment());
         dispatch(removeTransaction(uuid));
         dispatch(hideToast());
         setError(

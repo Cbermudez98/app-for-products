@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { Link } from "react-router";
 import type { RootState } from "../../redux/store";
 import { hideToast } from "../../redux/toastSlice";
 import { IconButton } from "../iconButton/Index";
@@ -44,6 +45,15 @@ export const Toast = () => {
             <span className="toast__spinner" aria-hidden="true" />
           )}
           <p className="toast__message">{toast.message}</p>
+          {toast.link && (
+            <Link
+              className="toast__link"
+              to={toast.link.to}
+              onClick={() => dispatch(hideToast(toast.id))}
+            >
+              {toast.link.label}
+            </Link>
+          )}
           <IconButton
             label="Cerrar aviso"
             onClick={() => dispatch(hideToast(toast.id))}

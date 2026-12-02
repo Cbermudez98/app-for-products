@@ -11,19 +11,22 @@ export const checkoutSlice = createSlice({
   name: "checkout",
   initialState,
   reducers: {
-    openCheckout: (_state, action: PayloadAction<string>) => ({
-      ...initialState,
-      productUuid: action.payload,
-    }),
-    closeCheckout: () => initialState,
+    openCheckout: (state, action: PayloadAction<string>) => {
+      state.productUuid = action.payload;
+      state.isRestored = false;
+    },
+    closeCheckout: (state) => {
+      state.productUuid = null;
+      state.isRestored = false;
+    },
     startPayment: (state, action: PayloadAction<string>) => {
       state.transactionUuid = action.payload;
     },
-    cancelPayment: (state) => {
+    finishPayment: (state) => {
       state.transactionUuid = null;
     },
   },
 });
 
-export const { openCheckout, closeCheckout, startPayment, cancelPayment } =
+export const { openCheckout, closeCheckout, startPayment, finishPayment } =
   checkoutSlice.actions;

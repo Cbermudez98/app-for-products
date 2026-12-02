@@ -15,7 +15,7 @@ export const Card = ({ product }: { product: IProduct }) => {
         <h3 className="card__title">{product.name}</h3>
         <p className="card__description">{product.description}</p>
         <p className="card__price">{formatPrice(product.price)}</p>
-        <p className="card__stock">Disponibles: {product.stock}</p>
+        <p className="card__stock">Disponibles: {product.available}</p>
       </div>
     </article>
   );

@@ -4,6 +4,7 @@ import { checkoutSlice } from "./checkoutSlice";
 import { historySlice } from "./historySlice";
 import { toastSlice } from "./toastSlice";
 import { customerSlice } from "./customerSlice";
+import type { ICheckout } from "../interfaces/checkout.interface";
 import { saveHistory } from "../utils/storage/history";
 import {
   clearProgress,
@@ -12,6 +13,18 @@ import {
 } from "../utils/storage/progress";
 
 const progress = loadProgress();
+
+function restoreCheckout({
+  productUuid,
+  transactionUuid,
+}: Omit<ICheckout, "isRestored">): ICheckout {
+  const isModalOpen = productUuid !== null && transactionUuid === null;
+  return {
+    productUuid: isModalOpen ? productUuid : null,
+    transactionUuid,
+    isRestored: isModalOpen,
+  };
+}
 
 export const storeProduct = configureStore({
   reducer: {
@@ -26,10 +39,7 @@ export const storeProduct = configureStore({
   preloadedState: progress
     ? {
         customer: progress.customer,
-        checkout: {
-          ...progress.checkout,
-          isRestored: progress.checkout.productUuid !== null,
-        },
+        checkout: restoreCheckout(progress.checkout),
       }
     : undefined,
 });

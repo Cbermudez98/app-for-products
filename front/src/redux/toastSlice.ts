@@ -2,11 +2,17 @@ import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
 export type ToastVariant = "info" | "success" | "error";
 
+export interface IToastLink {
+  label: string;
+  to: string;
+}
+
 export interface IToast {
   id: number;
   message: string;
   variant: ToastVariant;
   isPersistent: boolean;
+  link?: IToastLink;
 }
 
 type ToastPayload = Omit<IToast, "id" | "isPersistent"> &

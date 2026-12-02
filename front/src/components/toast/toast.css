@@ -71,3 +71,10 @@
     animation-duration: 3s;
   }
 }
+
+.toast__link {
+  flex-shrink: 0;
+  color: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+}
