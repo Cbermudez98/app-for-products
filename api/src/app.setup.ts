@@ -24,16 +24,17 @@ export const configureApp = (app: INestApplication): INestApplication => {
     maxAge: 600,
   });
 
-  const document = SwaggerModule.createDocument(
-    app,
-    new DocumentBuilder()
-      .setTitle('Store API')
-      .setDescription(
-        'Products, card payments, customers and deliveries. Errors follow RFC 9457 (application/problem+json).',
-      )
-      .setVersion('1.0')
-      .build(),
-  );
+  const documentConfig = new DocumentBuilder()
+    .setTitle('Store API')
+    .setDescription(
+      'Products, card payments, customers and deliveries. Errors follow RFC 9457 (application/problem+json).',
+    )
+    .setVersion('1.0');
+  const publicBasePath = configService.get('PUBLIC_BASE_PATH', { infer: true });
+  if (publicBasePath) {
+    documentConfig.addServer(publicBasePath);
+  }
+  const document = SwaggerModule.createDocument(app, documentConfig.build());
   SwaggerModule.setup(DOCS_PATH, app, document);
 
   return app;

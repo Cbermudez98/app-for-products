@@ -1,0 +1,135 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '24'
+  TERRAFORM_VERSION: '1.14.4'
+  AWS_REGION: us-east-1
+
+jobs:
+  infrastructure:
+    name: API and infrastructure
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      api_url: ${{ steps.outputs.outputs.api_url }}
+      front_bucket: ${{ steps.outputs.outputs.front_bucket }}
+      front_distribution_id: ${{ steps.outputs.outputs.front_distribution_id }}
+      front_url: ${{ steps.outputs.outputs.front_url }}
+      api_docs_url: ${{ steps.outputs.outputs.api_docs_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - name: Package the API for Lambda
+        working-directory: api
+        run: |
+          npm ci --ignore-scripts
+          npm run build:lambda
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+      - name: Check the configuration
+        working-directory: terraform
+        run: |
+          terraform fmt -check -recursive
+          terraform init -input=false
+          terraform validate
+      - name: Apply
+        working-directory: terraform
+        env:
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_PORT: ${{ secrets.DB_PORT }}
+          DB_USERNAME: ${{ secrets.DB_USERNAME }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          DB_NAME: ${{ secrets.DB_NAME }}
+          TF_VAR_aws_region: ${{ env.AWS_REGION }}
+          TF_VAR_payment_api_url: ${{ secrets.PAYMENT_API_URL }}
+          TF_VAR_payment_public_key: ${{ secrets.PAYMENT_PUBLIC_KEY }}
+          TF_VAR_payment_private_key: ${{ secrets.PAYMENT_PRIVATE_KEY }}
+          TF_VAR_payment_integrity_secret: ${{ secrets.PAYMENT_INTEGRITY_SECRET }}
+        run: |
+          TF_VAR_database="$(jq -n \
+            --arg host "$DB_HOST" \
+            --arg port "$DB_PORT" \
+            --arg username "$DB_USERNAME" \
+            --arg password "$DB_PASSWORD" \
+            --arg dbName "$DB_NAME" \
+            '{host: $host, port: ($port | tonumber), username: $username, password: $password, dbName: $dbName}')"
+          export TF_VAR_database
+          terraform apply -auto-approve -input=false
+      - name: Read the outputs
+        id: outputs
+        working-directory: terraform
+        run: |
+          for name in api_url api_docs_url front_bucket front_distribution_id front_url; do
+            echo "$name=$(terraform output -raw "$name")" >> "$GITHUB_OUTPUT"
+          done
+
+  front:
+    name: Front
+    needs: infrastructure
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: front/package-lock.json
+      - name: Build
+        working-directory: front
+        env:
+          VITE_BACKEND_API_URL: ${{ needs.infrastructure.outputs.api_url }}
+          VITE_SANDBOX_URL: ${{ secrets.PAYMENT_API_URL }}
+          VITE_API_KEY_PUB_STAG: ${{ secrets.PAYMENT_PUBLIC_KEY }}
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Upload to S3 and invalidate CloudFront
+        env:
+          BUCKET: ${{ needs.infrastructure.outputs.front_bucket }}
+          DISTRIBUTION_ID: ${{ needs.infrastructure.outputs.front_distribution_id }}
+        run: bash .github/scripts/deploy-front.sh front/dist "$BUCKET" "$DISTRIBUTION_ID"
+      - name: Summary
+        env:
+          FRONT_URL: ${{ needs.infrastructure.outputs.front_url }}
+          API_URL: ${{ needs.infrastructure.outputs.api_url }}
+          API_DOCS_URL: ${{ needs.infrastructure.outputs.api_docs_url }}
+        run: |
+          {
+            echo "### Deployed"
+            echo "- Front: $FRONT_URL"
+            echo "- API: $API_URL"
+            echo "- Swagger: $API_DOCS_URL"
+          } >> "$GITHUB_STEP_SUMMARY"

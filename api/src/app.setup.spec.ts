@@ -10,17 +10,16 @@ import { configureApp, parseOrigins } from './app.setup';
 
 describe('configureApp', () => {
   let app: INestApplication<App>;
+  let env: Record<string, string>;
 
-  beforeEach(async () => {
+  const createApp = async () => {
     const module = await Test.createTestingModule({
       controllers: [ProductController],
       providers: [
         {
           provide: ConfigService,
           useValue: {
-            get: jest
-              .fn()
-              .mockReturnValue('https://store.test, https://admin.test/'),
+            get: jest.fn((key: string) => env[key]),
           },
         },
         {
@@ -34,8 +33,17 @@ describe('configureApp', () => {
       ],
     }).compile();
 
-    app = configureApp(module.createNestApplication());
-    await app.init();
+    const nestApp = configureApp(module.createNestApplication());
+    await nestApp.init();
+    return nestApp as INestApplication<App>;
+  };
+
+  beforeEach(async () => {
+    env = {
+      CORS_ORIGINS: 'https://store.test, https://admin.test/',
+      PUBLIC_BASE_PATH: '',
+    };
+    app = await createApp();
   });
 
   afterEach(async () => {
@@ -95,12 +103,28 @@ describe('configureApp', () => {
 
     const document = response.body as {
       info: { title: string };
+      servers: unknown[];
       paths: Record<string, unknown>;
     };
     expect(document.info.title).toBe('Store API');
+    expect(document.servers).toEqual([]);
     expect(Object.keys(document.paths)).toEqual([
       '/api/v1/products',
       '/api/v1/products/{id}',
+    ]);
+  });
+
+  it('points the documentation to the public base path', async () => {
+    await app.close();
+    env.PUBLIC_BASE_PATH = '/prod';
+    app = await createApp();
+
+    const response = await request(app.getHttpServer())
+      .get('/api/docs-json')
+      .expect(200);
+
+    expect((response.body as { servers: unknown[] }).servers).toEqual([
+      { url: '/prod' },
     ]);
   });
 

@@ -11,6 +11,7 @@ export interface IEnv {
   BASE_FEE_IN_CENTS: number;
   DELIVERY_FEE_IN_CENTS: number;
   CORS_ORIGINS: string;
+  PUBLIC_BASE_PATH: string;
   // Solo en local (LocalStack). El SDK de AWS la lee directo de process.env
   AWS_ENDPOINT_URL_SECRETS_MANAGER?: string;
 }
@@ -26,5 +27,6 @@ export const envSchema = Joi.object<IEnv, true>({
   BASE_FEE_IN_CENTS: Joi.number().integer().min(0).default(300000),
   DELIVERY_FEE_IN_CENTS: Joi.number().integer().min(0).default(1000000),
   CORS_ORIGINS: Joi.string().trim().default('http://localhost:5173'),
+  PUBLIC_BASE_PATH: Joi.string().trim().allow('').default(''),
   AWS_ENDPOINT_URL_SECRETS_MANAGER: Joi.string().uri(),
 });

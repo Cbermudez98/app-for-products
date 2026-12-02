@@ -1,0 +1,15 @@
+environment = "prod"
+aws_region  = "us-east-1"
+
+database = {
+  host     = ""
+  port     = 5432
+  username = ""
+  password = ""
+  dbName   = ""
+}
+
+payment_api_url          = ""
+payment_public_key       = ""
+payment_private_key      = ""
+payment_integrity_secret = ""

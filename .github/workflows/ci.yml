@@ -27,17 +27,17 @@ jobs:
       run:
         working-directory: ${{ matrix.project }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
       - name: Save the full report
         run: npm audit --package-lock-only --json > audit.json || true
       - name: Fail on critical CVE
         run: npm audit --package-lock-only --audit-level=critical
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: audit-${{ matrix.project }}
@@ -55,10 +55,10 @@ jobs:
       run:
         working-directory: ${{ matrix.project }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -74,7 +74,7 @@ jobs:
       - name: Make coverage paths relative to the repository
         if: ${{ !cancelled() && hashFiles(format('{0}/coverage/lcov.info', matrix.project)) != '' }}
         run: sed -i -E 's#^SF:(src/)?#SF:${{ matrix.project }}/src/#' coverage/lcov.info
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: coverage-${{ matrix.project }}
@@ -86,7 +86,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -94,10 +94,10 @@ jobs:
         run: |
           mkdir -p gitleaks-report
           docker run --rm -v "$PWD:/repo" \
-            ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            ghcr.io/gitleaks/gitleaks:v8.30.1 \
             git /repo --redact --no-banner --verbose \
             --report-format json --report-path /repo/gitleaks-report/gitleaks.json
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: gitleaks
@@ -119,17 +119,17 @@ jobs:
             echo "::error::The SONAR_TOKEN secret is not configured"
             exit 1
           fi
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - uses: actions/download-artifact@v8
         with:
           pattern: coverage-*
           path: coverage-reports
       - name: Analyze and wait for the quality gate
         id: scan
-        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        uses: SonarSource/sonarqube-scan-action@v8
         with:
           args: >-
             -Dsonar.qualitygate.wait=true
@@ -139,7 +139,7 @@ jobs:
         env:
           PULL_REQUEST: ${{ github.event.pull_request.number }}
         run: bash .github/scripts/download-sonar-report.sh sonar-report
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && steps.scan.outcome != 'skipped' }}
         with:
           name: sonar-report
