@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useDispatch, useStore } from "react-redux";
 import { Link, useNavigate, useParams } from "react-router";
 import { Loader } from "../../components/loader/Index";
+import { PurchaseDetails } from "../../components/purchaseDetails/Index";
 import { StatusMessage } from "../../components/statusMessage/Index";
 import type { RootState } from "../../redux/store";
 import { removeTransaction } from "../../redux/historySlice";
@@ -114,6 +115,8 @@ export const TransactionResult = () => {
       showBackLink
       backTo={`/products/${data.productUuid}`}
       backLabel="Volver al producto"
-    />
+    >
+      <PurchaseDetails uuid={data.uuid} />
+    </StatusMessage>
   );
 };

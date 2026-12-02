@@ -1,6 +1,7 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import { ENV } from "../utils/env/env";
 import type { IProduct } from "../interfaces/products.interface";
+import type { IBuyer, IDeliveryDetail } from "../interfaces/delivery.interface";
 import type {
   IAcceptance,
   ICreateTransaction,
@@ -43,6 +44,12 @@ export const apiSlice = createApi({
     getTransaction: builder.query<ITransaction, string>({
       query: (uuid) => `/transactions/${encodeURIComponent(uuid)}`,
     }),
+    getTransactionDelivery: builder.query<IDeliveryDetail, string>({
+      query: (uuid) => `/transactions/${encodeURIComponent(uuid)}/delivery`,
+    }),
+    getTransactionCustomer: builder.query<IBuyer, string>({
+      query: (uuid) => `/transactions/${encodeURIComponent(uuid)}/customer`,
+    }),
   }),
 });
 
@@ -54,4 +61,6 @@ export const {
   useGetFeesQuery,
   useCreateTransactionMutation,
   useGetTransactionQuery,
+  useGetTransactionDeliveryQuery,
+  useGetTransactionCustomerQuery,
 } = apiSlice;

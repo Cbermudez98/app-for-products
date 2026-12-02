@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Button } from "../button/Index";
 import "./statusMessage.css";
@@ -11,6 +12,7 @@ interface IStatusMessageProps {
   showBackLink?: boolean;
   backTo?: string;
   backLabel?: string;
+  children?: ReactNode;
 }
 
 export const StatusMessage = ({
@@ -22,6 +24,7 @@ export const StatusMessage = ({
   showBackLink = false,
   backTo = "/",
   backLabel = "Volver a los productos",
+  children,
 }: IStatusMessageProps) => {
   return (
     <div className="status">
@@ -31,6 +34,7 @@ export const StatusMessage = ({
       >
         <h2 className="status__title">{title}</h2>
         <p className="status__message">{message}</p>
+        {children}
         {onRetry && (
           <Button onClick={onRetry} disabled={isRetrying}>
             {isRetrying ? "Reintentando..." : "Reintentar"}
