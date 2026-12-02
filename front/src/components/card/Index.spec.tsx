@@ -22,8 +22,20 @@ describe("Card", () => {
   it("opens the product when it is clicked", async () => {
     renderWithProviders(<Card product={product} />, { path: "/" });
 
-    await userEvent.click(screen.getByRole("article"));
+    await userEvent.click(screen.getByRole("link"));
 
     expect(screen.getByText("Otra página")).toBeInTheDocument();
+  });
+
+  it("loads its image only when it gets close to the screen", () => {
+    renderWithProviders(<Card product={product} />);
+
+    expect(screen.getByRole("img")).toHaveAttribute("loading", "lazy");
+  });
+
+  it("loads its image right away when it is among the first", () => {
+    renderWithProviders(<Card product={product} isPriority />);
+
+    expect(screen.getByRole("img")).toHaveAttribute("loading", "eager");
   });
 });

@@ -4,6 +4,8 @@ import { Loader } from "./components/loader/Index";
 import { StatusMessage } from "./components/statusMessage/Index";
 import { useGetProductsQuery } from "./redux/apiSlice";
 
+const PRIORITY_IMAGES = 4;
+
 function App() {
   const { data, isLoading, isFetching, error, refetch } = useGetProductsQuery();
 
@@ -27,8 +29,12 @@ function App() {
     );
   return (
     <main className="product-list">
-      {data.map((product) => (
-        <Card key={product.uuid} product={product} />
+      {data.map((product, index) => (
+        <Card
+          key={product.uuid}
+          product={product}
+          isPriority={index < PRIORITY_IMAGES}
+        />
       ))}
     </main>
   );
