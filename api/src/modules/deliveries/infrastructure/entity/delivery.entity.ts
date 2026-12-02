@@ -10,8 +10,8 @@ import { ProductEntity } from '@modules/products/infrastructure/entity/product.e
 import {
   type DeliveryStatus,
   IDelivery,
-} from '@modules/transactions/domain/entity/transaction.entity';
-import { TransactionEntity } from './transaction.entity';
+} from '@modules/deliveries/domain/entity/delivery.entity';
+import { TransactionEntity } from '@modules/transactions/infrastructure/entity/transaction.entity';
 
 @Entity({ name: 'deliveries' })
 export class DeliveryEntity implements IDelivery {
@@ -30,7 +30,6 @@ export class DeliveryEntity implements IDelivery {
   })
   transaction: TransactionEntity;
 
-  // Producto asignado al cliente cuando se aprueba el pago
   @Column({ name: 'product_uuid', type: 'uuid', nullable: true })
   productUuid: string | null;
 

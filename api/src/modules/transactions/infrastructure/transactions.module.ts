@@ -5,6 +5,8 @@ import { CONSTANTS } from '@modules/core/application/constants/constants';
 import { IUseCasePort } from '@modules/core/application/ports/user-case.port';
 import { IEnv } from '@modules/core/infrastructure/config/env.schema';
 import { IPaymentGatewayPort } from '@modules/payments/domain/port/payment-gateway.port';
+import { CustomerEntity } from '@modules/customers/infrastructure/entity/customer.entity';
+import { DeliveryEntity } from '@modules/deliveries/infrastructure/entity/delivery.entity';
 import { PaymentsModule } from '@modules/payments/infrastructure/payments.module';
 import { CreateTransactionUseCase } from '../application/create-transaction-use-case';
 import { GetTransactionUseCase } from '../application/get-transaction-use-case';
@@ -12,8 +14,6 @@ import { SyncTransactionUseCase } from '../application/sync-transaction-use-case
 import { IFees, ITransaction } from '../domain/entity/transaction.entity';
 import { ITransactionPort } from '../domain/port/transaction.port';
 import { TransactionController } from './controllers/transaction.controller';
-import { CustomerEntity } from './entity/customer.entity';
-import { DeliveryEntity } from './entity/delivery.entity';
 import { TransactionEntity } from './entity/transaction.entity';
 import { StockReservationService } from './services/stock-reservation.service';
 import { TransactionSyncService } from './services/transaction-sync.service';

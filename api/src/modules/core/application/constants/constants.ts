@@ -13,4 +13,8 @@ export const CONSTANTS = {
   SYNC_TRANSACTION_USE_CASE: 'sync-transaction-use-case',
   TRANSACTION_PORT: 'transaction-port',
   FEES: 'fees',
+  CUSTOMER_PORT: 'customer-port',
+  GET_CUSTOMER_USE_CASE: 'get-customer-use-case',
+  DELIVERY_PORT: 'delivery-port',
+  GET_DELIVERY_USE_CASE: 'get-delivery-use-case',
 } as const;

@@ -11,8 +11,8 @@ import {
 } from 'typeorm';
 import { type PaymentStatus } from '@modules/payments/domain/entity/payment.entity';
 import { ProductEntity } from '@modules/products/infrastructure/entity/product.entity';
-import { CustomerEntity } from './customer.entity';
-import { DeliveryEntity } from './delivery.entity';
+import { CustomerEntity } from '@modules/customers/infrastructure/entity/customer.entity';
+import { DeliveryEntity } from '@modules/deliveries/infrastructure/entity/delivery.entity';
 
 // Postgres devuelve bigint como texto
 const centsTransformer = {

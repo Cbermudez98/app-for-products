@@ -1,27 +1,15 @@
+import { ICustomer } from '@modules/customers/domain/entity/customer.entity';
+import {
+  DeliveryStatus,
+  IDelivery,
+} from '@modules/deliveries/domain/entity/delivery.entity';
 import { PaymentStatus } from '@modules/payments/domain/entity/payment.entity';
-
-export type DeliveryStatus =
-  'PENDING' | 'ASSIGNED' | 'CANCELLED' | 'OUT_OF_STOCK';
-
-export interface ICustomer {
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string;
-}
-
-export interface IDelivery {
-  address: string;
-  department: string;
-  city: string;
-}
 
 export interface IFees {
   baseFeeInCents: number;
   deliveryFeeInCents: number;
 }
 
-// El uuid es el número de transacción y la referencia en la pasarela
 export interface ITransaction extends IFees {
   uuid: string;
   productUuid: string;

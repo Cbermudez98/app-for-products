@@ -5,9 +5,11 @@ import {
   ProductNotFoundError,
   ProductOutOfStockError,
 } from '@modules/products/domain/errors/product.errors';
+import { CustomerEntity } from '@modules/customers/infrastructure/entity/customer.entity';
+import { type DeliveryStatus } from '@modules/deliveries/domain/entity/delivery.entity';
+import { DeliveryEntity } from '@modules/deliveries/infrastructure/entity/delivery.entity';
 import { ProductEntity } from '@modules/products/infrastructure/entity/product.entity';
 import {
-  DeliveryStatus,
   FinalStatus,
   ICreatedTransaction,
   INewTransaction,
@@ -20,8 +22,6 @@ import {
 import { DomainError } from '@modules/shared/domain/errors/domain.error';
 import { toDomainError } from '@modules/shared/domain/errors/unexpected.error';
 import { ITransactionPort } from '@modules/transactions/domain/port/transaction.port';
-import { CustomerEntity } from '../entity/customer.entity';
-import { DeliveryEntity } from '../entity/delivery.entity';
 import { TransactionEntity } from '../entity/transaction.entity';
 
 const PENDING_BATCH = 20;

@@ -1,6 +1,6 @@
 import { IsEmail, Matches } from 'class-validator';
 import { IsText } from '@modules/shared/infrastructure/decorators/is-text.decorator';
-import { ICustomer } from '@modules/transactions/domain/entity/transaction.entity';
+import { ICustomer } from '@modules/customers/domain/entity/customer.entity';
 
 export class CustomerDto implements ICustomer {
   @IsText(100)

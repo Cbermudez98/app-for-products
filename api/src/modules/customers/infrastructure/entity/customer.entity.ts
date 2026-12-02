@@ -1,5 +1,5 @@
 import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
-import { ICustomer } from '@modules/transactions/domain/entity/transaction.entity';
+import { ICustomer } from '@modules/customers/domain/entity/customer.entity';
 
 @Entity({ name: 'customers' })
 export class CustomerEntity implements ICustomer {

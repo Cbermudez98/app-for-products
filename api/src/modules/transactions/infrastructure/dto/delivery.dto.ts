@@ -1,5 +1,5 @@
 import { IsText } from '@modules/shared/infrastructure/decorators/is-text.decorator';
-import { IDelivery } from '@modules/transactions/domain/entity/transaction.entity';
+import { IDelivery } from '@modules/deliveries/domain/entity/delivery.entity';
 
 export class DeliveryDto implements IDelivery {
   @IsText(255)
