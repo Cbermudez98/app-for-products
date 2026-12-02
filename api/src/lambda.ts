@@ -1,6 +1,6 @@
 import serverlessExpress from '@codegenie/serverless-express';
 import { NestFactory } from '@nestjs/core';
-import type { Handler } from 'aws-lambda';
+import type { Context, Handler } from 'aws-lambda';
 import { AppModule } from './app.module';
 import { configureApp } from './app.setup';
 
@@ -12,8 +12,11 @@ const bootstrap = async (): Promise<Handler> => {
   return serverlessExpress({ app: app.getHttpAdapter().getInstance() });
 };
 
-export const handler: Handler = async (event, context, callback) => {
+export const handler = async (
+  event: unknown,
+  context: Context,
+): Promise<unknown> => {
   server ??= bootstrap();
   const proxy = await server;
-  return proxy(event, context, callback);
+  return proxy(event, context, () => undefined);
 };
