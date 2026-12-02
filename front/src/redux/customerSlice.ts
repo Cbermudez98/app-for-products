@@ -11,13 +11,13 @@ const initialState: ICustomer = {
   city: "",
 };
 
-// Solo en memoria: son datos personales, no se guardan en el navegador
 export const customerSlice = createSlice({
   name: "customer",
   initialState,
   reducers: {
     setCustomer: (_state, action: PayloadAction<ICustomer>) => action.payload,
+    clearCustomer: () => initialState,
   },
 });
 
-export const { setCustomer } = customerSlice.actions;
+export const { setCustomer, clearCustomer } = customerSlice.actions;

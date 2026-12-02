@@ -1,12 +1,18 @@
-import { useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router";
 import type { IProduct } from "../../interfaces/products.interface";
+import { closeCheckout, openCheckout } from "../../redux/checkoutSlice";
+import type { RootState } from "../../redux/store";
 import { formatPrice } from "../../utils/format/formatPrice";
 import { CheckoutModal } from "../checkoutModal/Index";
 import "./productInfo.css";
 
 export const ProductInfo = ({ product }: { product: IProduct }) => {
-  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const dispatch = useDispatch();
+  const isCheckoutOpen = useSelector(
+    (state: RootState) =>
+      state.checkout.productUuid === product.uuid && product.stock > 0,
+  );
   return (
     <main className="product-info">
       <Link className="product-info__back" to="/">
@@ -27,7 +33,7 @@ export const ProductInfo = ({ product }: { product: IProduct }) => {
             className="button"
             type="button"
             disabled={product.stock < 1}
-            onClick={() => setIsCheckoutOpen(true)}
+            onClick={() => dispatch(openCheckout(product.uuid))}
           >
             {product.stock < 1 ? "Agotado" : "Pagar con tarjeta de crédito"}
           </button>
@@ -36,7 +42,7 @@ export const ProductInfo = ({ product }: { product: IProduct }) => {
       {isCheckoutOpen && (
         <CheckoutModal
           product={product}
-          onClose={() => setIsCheckoutOpen(false)}
+          onClose={() => dispatch(closeCheckout())}
         />
       )}
     </main>

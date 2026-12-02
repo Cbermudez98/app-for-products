@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useDispatch } from "react-redux";
+import { useDispatch, useStore } from "react-redux";
 import { useNavigate, useParams } from "react-router";
 import { Loader } from "../../components/loader/Index";
 import { StatusMessage } from "../../components/statusMessage/Index";
@@ -7,11 +7,15 @@ import type {
   ITransaction,
   PaymentStatus,
 } from "../../interfaces/payment.interface";
+import { closeCheckout } from "../../redux/checkoutSlice";
+import { clearCustomer } from "../../redux/customerSlice";
+import type { RootState } from "../../redux/store";
 import { apiSlice, useGetTransactionQuery } from "../../redux/apiSlice";
 import { formatCents } from "../../utils/format/formatPrice";
 
 const POLLING_MS = 3000;
 const REDIRECT_MS = 8000;
+const NOT_FOUND_MS = 15000;
 
 interface IResult {
   title: string;
@@ -56,17 +60,37 @@ export const TransactionResult = () => {
   const { uuid } = useParams();
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const store = useStore<RootState>();
   const [isFinal, setIsFinal] = useState(false);
+  const [hasWaited, setHasWaited] = useState(false);
+  const [isMissing, setIsMissing] = useState(false);
   const { data, isLoading, isFetching, error, refetch } =
     useGetTransactionQuery(String(uuid), {
       skip: !uuid,
-      pollingInterval: isFinal ? 0 : POLLING_MS,
+      pollingInterval: isFinal || isMissing ? 0 : POLLING_MS,
       refetchOnMountOrArgChange: true,
     });
 
   const result = data ? getResult(data) : null;
   // Con un estado final ya no hay nada más que consultar
   if (!isFinal && result) setIsFinal(true);
+
+  const isNotFound =
+    !data && !!error && "status" in error && error.status === 404;
+  if (!isMissing && isNotFound && hasWaited) setIsMissing(true);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setHasWaited(true), NOT_FOUND_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const isApproved = data?.status === "APPROVED";
+  useEffect(() => {
+    if (!isFinal && !isMissing) return;
+    if (store.getState().checkout.transactionUuid !== uuid) return;
+    dispatch(closeCheckout());
+    if (isApproved) dispatch(clearCustomer());
+  }, [isFinal, isMissing, isApproved, uuid, store, dispatch]);
 
   const productUuid = data?.productUuid;
   useEffect(() => {
@@ -81,6 +105,16 @@ export const TransactionResult = () => {
   }, [isFinal, productUuid, dispatch, navigate]);
 
   if (isLoading) return <Loader message="Consultando el pago..." />;
+  if (isMissing)
+    return (
+      <StatusMessage
+        variant="error"
+        title="El pago no se procesó"
+        message="No llegó a registrarse, así que no se hizo ningún cobro. Puedes intentarlo de nuevo."
+        showBackLink
+      />
+    );
+  if (isNotFound) return <Loader message="Estamos confirmando tu pago..." />;
   if (!data)
     return (
       <StatusMessage

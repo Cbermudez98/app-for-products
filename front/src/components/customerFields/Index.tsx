@@ -1,4 +1,5 @@
-import { useSelector } from "react-redux";
+import { useState } from "react";
+import { useStore } from "react-redux";
 import type { RootState } from "../../redux/store";
 import { DEPARTMENTS } from "../../utils/constants/departments";
 
@@ -7,7 +8,8 @@ const NOT_BLANK = ".*\\S.*";
 const NOT_BLANK_TITLE = "Este campo no puede estar vacío";
 
 export const CustomerFields = () => {
-  const customer = useSelector((state: RootState) => state.customer);
+  const store = useStore<RootState>();
+  const [customer] = useState(() => store.getState().customer);
 
   return (
     <fieldset className="checkout-form__section">

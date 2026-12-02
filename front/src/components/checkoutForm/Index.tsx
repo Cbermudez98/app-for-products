@@ -1,7 +1,8 @@
 import { useRef, useState, type FormEvent } from "react";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import type { ICustomer } from "../../interfaces/customer.interface";
 import type { IAcceptance, ICard } from "../../interfaces/payment.interface";
+import type { RootState } from "../../redux/store";
 import { setCustomer } from "../../redux/customerSlice";
 import {
   detectBrand,
@@ -19,6 +20,19 @@ interface ICheckoutFormProps {
   onContinue: (customer: ICustomer, card: ICard) => void;
 }
 
+const readCustomer = (form: FormData): ICustomer => {
+  const field = (name: keyof ICustomer) => String(form.get(name) ?? "").trim();
+  return {
+    firstName: field("firstName"),
+    lastName: field("lastName"),
+    email: field("email"),
+    phone: field("phone"),
+    address: field("address"),
+    department: field("department"),
+    city: field("city"),
+  };
+};
+
 const isExpired = (month: string, year: string) =>
   new Date(2000 + Number(year), Number(month)) <= new Date();
 
@@ -28,6 +42,9 @@ export const CheckoutForm = ({
   onContinue,
 }: ICheckoutFormProps) => {
   const dispatch = useDispatch();
+  const isRestored = useSelector(
+    (state: RootState) => state.checkout.isRestored,
+  );
   const [error, setError] = useState("");
   const [number, setNumber] = useState("");
   const [holder, setHolder] = useState("");
@@ -52,16 +69,7 @@ export const CheckoutForm = ({
     event.preventDefault();
 
     const form = new FormData(event.currentTarget);
-    const field = (name: string) => String(form.get(name) ?? "").trim();
-    const customer: ICustomer = {
-      firstName: field("firstName"),
-      lastName: field("lastName"),
-      email: field("email"),
-      phone: field("phone"),
-      address: field("address"),
-      department: field("department"),
-      city: field("city"),
-    };
+    const customer = readCustomer(form);
     dispatch(setCustomer(customer));
 
     const [expMonth, expYear] = expiry.split("/");
@@ -74,7 +82,7 @@ export const CheckoutForm = ({
     setError("");
     onContinue(customer, {
       number: digits,
-      cvc: field("cvc"),
+      cvc: String(form.get("cvc") ?? "").trim(),
       exp_month: expMonth,
       exp_year: expYear,
       card_holder: holder.trim(),
@@ -85,8 +93,16 @@ export const CheckoutForm = ({
     <form
       className="checkout-form"
       onSubmit={handleSubmit}
-      onChange={() => setError("")}
+      onChange={(event) => {
+        setError("");
+        dispatch(setCustomer(readCustomer(new FormData(event.currentTarget))));
+      }}
     >
+      {isRestored && (
+        <p className="checkout-form__notice" role="status">
+          Recuperamos tus datos. Por seguridad, ingresa de nuevo la tarjeta.
+        </p>
+      )}
       <CustomerFields />
       <fieldset className="checkout-form__section" ref={cardFieldsRef}>
         <legend className="checkout-form__legend">Datos de pago</legend>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router";
 import type { ICustomer } from "../../interfaces/customer.interface";
 import type { ICard } from "../../interfaces/payment.interface";
@@ -9,6 +10,7 @@ import {
   useGetFeesQuery,
   useLazyGetEncryptionKeyQuery,
 } from "../../redux/apiSlice";
+import { cancelPayment, startPayment } from "../../redux/checkoutSlice";
 import { tokenizeCard } from "../../utils/payment/tokenizeCard";
 import { CheckoutForm } from "../checkoutForm/Index";
 import { Loader } from "../loader/Index";
@@ -33,6 +35,7 @@ interface ICheckoutData {
 
 export const CheckoutModal = ({ product, onClose }: ICheckoutModalProps) => {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const acceptance = useGetAcceptanceQuery();
   const fees = useGetFeesQuery();
   const [getEncryptionKey] = useLazyGetEncryptionKeyQuery();
@@ -70,6 +73,7 @@ export const CheckoutModal = ({ product, onClose }: ICheckoutModalProps) => {
       return;
     }
 
+    dispatch(startPayment(uuid));
     try {
       await createTransaction({
         uuid,
@@ -92,6 +96,7 @@ export const CheckoutModal = ({ product, onClose }: ICheckoutModalProps) => {
     } catch (paymentError) {
       const status = (paymentError as { status?: number | string }).status;
       if (typeof status === "number" && status < 500) {
+        dispatch(cancelPayment());
         setError(
           status === 409
             ? "El producto se agotó. No se hizo ningún cobro."
