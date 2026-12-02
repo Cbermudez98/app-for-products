@@ -1,0 +1,126 @@
+.credit-card {
+  width: 100%;
+  max-width: 380px;
+  margin: 0 auto;
+  perspective: 1000px;
+  animation: credit-card-enter 1.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.credit-card--leaving {
+  animation: credit-card-leave 0.6s ease-in forwards;
+}
+
+.credit-card__face {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 200px;
+  padding: 24px;
+  border-radius: 20px;
+  box-shadow: 0 15px 35px rgb(0 0 0 / 10%);
+  color: var(--color-on-card);
+}
+
+.credit-card__face--generic {
+  background: linear-gradient(
+    135deg,
+    var(--color-card-generic-start),
+    var(--color-card-generic-end)
+  );
+}
+
+.credit-card__face--visa {
+  background: linear-gradient(
+    135deg,
+    var(--color-card-visa-start),
+    var(--color-card-visa-end)
+  );
+}
+
+.credit-card__face--mastercard {
+  background: linear-gradient(
+    135deg,
+    var(--color-card-mastercard-start),
+    var(--color-card-mastercard-end)
+  );
+}
+
+.credit-card__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+}
+
+.credit-card__label {
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  opacity: 0.8;
+}
+
+.credit-card__visa {
+  font-size: 1.5rem;
+  font-style: italic;
+  font-weight: 900;
+}
+
+.credit-card__mastercard {
+  display: flex;
+}
+
+.credit-card__mastercard span {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background-color: var(--color-mastercard-left);
+  opacity: 0.9;
+}
+
+.credit-card__mastercard span:last-child {
+  margin-left: -10px;
+  background-color: var(--color-mastercard-right);
+}
+
+.credit-card__holder {
+  overflow: hidden;
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+  letter-spacing: 1.5px;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.credit-card__number {
+  font-family: monospace;
+  font-size: clamp(0.85rem, 4.2vw, 1.2rem);
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.credit-card__expiry {
+  font-weight: 700;
+}
+
+@keyframes credit-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-100px);
+  }
+}
+
+@keyframes credit-card-leave {
+  to {
+    opacity: 0;
+    transform: translateY(-400px) rotateZ(-15deg) scale(0.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .credit-card,
+  .credit-card--leaving {
+    animation: none;
+  }
+}

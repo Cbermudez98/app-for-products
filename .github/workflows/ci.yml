@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [api, front, lambda-reconcile]
+        project: [api, front]
     defaults:
       run:
         working-directory: ${{ matrix.project }}
@@ -50,7 +50,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [api, front, lambda-reconcile]
+        project: [api, front]
     defaults:
       run:
         working-directory: ${{ matrix.project }}

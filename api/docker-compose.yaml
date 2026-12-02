@@ -1,0 +1,24 @@
+services:
+  secrets-manager:
+    # Versión fija: las más recientes de LocalStack exigen cuenta y auth token
+    image: public.ecr.aws/localstack/localstack:4.9.2
+    ports:
+      - '127.0.0.1:4566:4566'
+    env_file:
+      - .env.localstack
+    environment:
+      SERVICES: secretsmanager
+      AWS_DEFAULT_REGION: ${AWS_REGION:?define AWS_REGION en .env}
+      SECRET_NAME: ${SECRET_NAME:?define SECRET_NAME en .env}
+    volumes:
+      - ./localstack/init:/etc/localstack/init/ready.d:ro
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'awslocal secretsmanager describe-secret --secret-id "$$SECRET_NAME"',
+        ]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+      start_period: 10s

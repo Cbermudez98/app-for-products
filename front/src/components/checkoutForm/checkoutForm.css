@@ -1,0 +1,19 @@
+.checkout-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.checkout-form__error {
+  margin: 0;
+  color: var(--color-error);
+}
+
+.checkout-form__notice {
+  margin: 0;
+  padding: 12px;
+  background-color: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
