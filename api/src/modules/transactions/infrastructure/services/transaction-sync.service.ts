@@ -12,7 +12,6 @@ import { type ITransactionPort } from '@modules/transactions/domain/port/transac
 
 const INTERVAL_MS = 30_000;
 
-// Cierra las transacciones pendientes aunque el cliente cierre la página
 @Injectable()
 export class TransactionSyncService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(TransactionSyncService.name);
@@ -39,21 +38,23 @@ export class TransactionSyncService implements OnModuleInit, OnModuleDestroy {
     if (this.isRunning) return;
     this.isRunning = true;
     try {
-      for (const transaction of await this.transactionPort.findPending()) {
+      const pending = await this.transactionPort.findPending();
+      if (pending.isErr()) {
+        this.logger.error(pending.error.message, pending.error.cause);
+        return;
+      }
+      for (const transaction of pending.value) {
         await this.sync(transaction);
       }
-    } catch (error) {
-      this.logger.error(String(error));
     } finally {
       this.isRunning = false;
     }
   }
 
   private async sync(transaction: ITransaction): Promise<void> {
-    try {
-      await this.syncTransaction.execute(transaction);
-    } catch (error) {
-      this.logger.warn(`${transaction.uuid}: ${String(error)}`);
+    const result = await this.syncTransaction.execute(transaction);
+    if (result.isErr()) {
+      this.logger.warn(`${transaction.uuid}: ${result.error.message}`);
     }
   }
 }

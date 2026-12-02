@@ -1,6 +1,12 @@
+import { errAsync, okAsync, type ResultAsync } from 'neverthrow';
 import { IUseCasePort } from '@modules/core/application/ports/user-case.port';
 import { IPayment } from '@modules/payments/domain/entity/payment.entity';
-import { PaymentResultUnknownError } from '@modules/payments/domain/errors/payment.errors';
+import {
+  PaymentGatewayRefusedError,
+  PaymentNotFoundError,
+  PaymentRejectedError,
+  PaymentResultUnknownError,
+} from '@modules/payments/domain/errors/payment.errors';
 import { IPaymentGatewayPort } from '@modules/payments/domain/port/payment-gateway.port';
 import { DomainError } from '@modules/shared/domain/errors/domain.error';
 import {
@@ -9,6 +15,17 @@ import {
   ITransaction,
 } from '@modules/transactions/domain/entity/transaction.entity';
 import { ITransactionPort } from '@modules/transactions/domain/port/transaction.port';
+
+type ChargeOutcome =
+  | { kind: 'charged'; payment: IPayment }
+  | { kind: 'unknown' }
+  | { kind: 'rejected' };
+
+const REJECTIONS = [
+  PaymentRejectedError,
+  PaymentGatewayRefusedError,
+  PaymentNotFoundError,
+];
 
 export class CreateTransactionUseCase implements IUseCasePort<
   ICreateTransaction,
@@ -20,38 +37,74 @@ export class CreateTransactionUseCase implements IUseCasePort<
     private readonly fees: IFees,
   ) {}
 
-  async execute(data: ICreateTransaction): Promise<ITransaction> {
-    const { transaction, isNew } = await this.transactionPort.create({
-      uuid: data.uuid,
-      productUuid: data.productUuid,
-      customer: data.customer,
-      delivery: data.delivery,
-      ...this.fees,
-    });
-    // Reintento del mismo pago: no se vuelve a cobrar
-    if (!isNew) return transaction;
+  execute(data: ICreateTransaction): ResultAsync<ITransaction, DomainError> {
+    return this.transactionPort
+      .create({
+        uuid: data.uuid,
+        productUuid: data.productUuid,
+        customer: data.customer,
+        delivery: data.delivery,
+        ...this.fees,
+      })
+      .andThen(({ transaction, isNew }) =>
+        isNew ? this.charge(transaction, data) : okAsync(transaction),
+      );
+  }
 
-    let payment: IPayment;
-    try {
-      payment = await this.paymentGateway.createPayment({
+  private charge(
+    transaction: ITransaction,
+    data: ICreateTransaction,
+  ): ResultAsync<ITransaction, DomainError> {
+    return this.paymentGateway
+      .createPayment({
         reference: transaction.uuid,
         amountInCents: transaction.totalInCents,
         cardToken: data.cardToken,
         email: data.customer.email,
         termsToken: data.termsToken,
         personalDataToken: data.personalDataToken,
-      });
-    } catch (error) {
-      // No se sabe si hubo cobro: queda PENDING y se resuelve por referencia
-      if (error instanceof PaymentResultUnknownError) return transaction;
-      // Error inesperado: también queda PENDING, pudo haber cobro
-      if (!(error instanceof DomainError)) throw error;
-      return this.transactionPort.finalize(transaction.uuid, 'ERROR');
-    }
+      })
+      .map((payment): ChargeOutcome => ({ kind: 'charged', payment }))
+      .orElse((error) => this.toOutcome(error))
+      .andThen((outcome) => this.apply(transaction, outcome));
+  }
 
-    await this.transactionPort.setGatewayId(transaction.uuid, payment.id);
-    return payment.status === 'PENDING'
-      ? { ...transaction, gatewayId: payment.id }
-      : this.transactionPort.finalize(transaction.uuid, payment.status);
+  private toOutcome(
+    error: DomainError,
+  ): ResultAsync<ChargeOutcome, DomainError> {
+    if (error instanceof PaymentResultUnknownError) {
+      return okAsync({ kind: 'unknown' });
+    }
+    if (REJECTIONS.some((rejection) => error instanceof rejection)) {
+      return okAsync({ kind: 'rejected' });
+    }
+    return errAsync(error);
+  }
+
+  private apply(
+    transaction: ITransaction,
+    outcome: ChargeOutcome,
+  ): ResultAsync<ITransaction, DomainError> {
+    switch (outcome.kind) {
+      case 'unknown':
+        return okAsync(transaction);
+      case 'rejected':
+        return this.transactionPort.finalize(transaction.uuid, 'ERROR');
+      case 'charged':
+        return this.registerPayment(transaction, outcome.payment);
+    }
+  }
+
+  private registerPayment(
+    transaction: ITransaction,
+    payment: IPayment,
+  ): ResultAsync<ITransaction, DomainError> {
+    return this.transactionPort
+      .setGatewayId(transaction.uuid, payment.id)
+      .andThen(() =>
+        payment.status === 'PENDING'
+          ? okAsync({ ...transaction, gatewayId: payment.id })
+          : this.transactionPort.finalize(transaction.uuid, payment.status),
+      );
   }
 }

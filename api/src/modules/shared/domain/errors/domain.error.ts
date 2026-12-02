@@ -5,7 +5,8 @@ export type DomainErrorKind =
   | 'CONFLICT'
   | 'REJECTED'
   | 'EXTERNAL_FAILURE'
-  | 'EXTERNAL_TIMEOUT';
+  | 'EXTERNAL_TIMEOUT'
+  | 'UNEXPECTED';
 
 export abstract class DomainError extends Error {
   abstract readonly kind: DomainErrorKind;
@@ -14,8 +15,8 @@ export abstract class DomainError extends Error {
   /** Resumen del tipo de error: no cambia entre ocurrencias. */
   abstract readonly title: string;
 
-  constructor(detail: string) {
-    super(detail);
+  constructor(detail: string, options?: ErrorOptions) {
+    super(detail, options);
     this.name = new.target.name;
   }
 }

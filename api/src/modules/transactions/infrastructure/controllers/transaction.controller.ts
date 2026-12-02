@@ -32,12 +32,12 @@ export class TransactionController {
   }
 
   @Post()
-  async createTransaction(@Body() body: CreateTransactionDto) {
+  createTransaction(@Body() body: CreateTransactionDto) {
     return this.createTransactionUseCase.execute(body);
   }
 
   @Get('/:id')
-  async getTransaction(@Param('id', UuidPipe) id: string) {
+  getTransaction(@Param('id', UuidPipe) id: string) {
     return this.getTransactionUseCase.execute(id);
   }
 }

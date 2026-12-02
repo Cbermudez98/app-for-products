@@ -1,6 +1,7 @@
+import type { ResultAsync } from 'neverthrow';
 import { IHttpRequest } from '../entity/http.entity';
+import { HttpError } from '../errors/http.error';
 
 export interface IHttpPort {
-  /** Lanza HttpError si la petición falla. */
-  request<T = void>(request: IHttpRequest): Promise<T>;
+  request<T = void>(request: IHttpRequest): ResultAsync<T, HttpError>;
 }

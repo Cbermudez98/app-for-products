@@ -19,12 +19,12 @@ export class PaymentController {
   ) {}
 
   @Get('acceptance')
-  async getAcceptance() {
+  getAcceptance() {
     return this.getAcceptanceUseCase.execute();
   }
 
   @Get('encryption-key')
-  async getEncryptionKey() {
+  getEncryptionKey() {
     return this.getEncryptionKeyUseCase.execute();
   }
 }

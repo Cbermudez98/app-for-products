@@ -1,102 +1,124 @@
-import { createServer, Server } from 'node:http';
-import { AddressInfo } from 'node:net';
-import { HttpModule } from '@nestjs/axios';
-import { Test } from '@nestjs/testing';
-import { HttpError } from '@modules/shared/domain/errors/http.error';
+import { HttpService as NestHttpService } from '@nestjs/axios';
+import { AxiosError, AxiosHeaders, AxiosResponse } from 'axios';
+import { of, throwError } from 'rxjs';
 import { HttpService } from './http.service';
 
 describe('HttpService', () => {
+  let nestHttpService: { request: jest.Mock };
   let service: HttpService;
-  let server: Server;
-  let url: string;
 
-  beforeAll(async () => {
-    server = createServer((req, res) => {
-      const path = req.url ?? '';
-      if (path.startsWith('/slow')) return;
-      if (path.startsWith('/empty')) return res.writeHead(204).end();
-      if (path.startsWith('/html')) return res.end('<html></html>');
-      if (path.startsWith('/html-error')) return res.writeHead(403).end('<p>');
-      if (path.startsWith('/error')) return res.writeHead(422).end('{"e":1}');
+  const response = (data: string, status = 200): AxiosResponse<string> => ({
+    data,
+    status,
+    statusText: '',
+    headers: {},
+    config: { headers: new AxiosHeaders() },
+  });
 
-      let body = '';
-      req.on('data', (chunk) => (body += chunk));
-      req.on('end', () =>
-        res.end(
-          JSON.stringify({
-            path,
-            method: req.method,
-            auth: req.headers.authorization,
-            type: req.headers['content-type'],
-            body,
-          }),
-        ),
-      );
-    });
-    await new Promise<void>((resolve) =>
-      server.listen(0, '127.0.0.1', resolve),
+  const axiosError = (status: number, data: string): AxiosError<string> => {
+    const config = {
+      headers: new AxiosHeaders({ Authorization: 'Bearer secret' }),
+    };
+    return new AxiosError(
+      'Request failed',
+      'ERR_BAD_REQUEST',
+      config,
+      undefined,
+      { ...response(data, status), config },
     );
-    url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  };
 
-    const module = await Test.createTestingModule({
-      imports: [HttpModule],
-      providers: [HttpService],
-    }).compile();
-    service = module.get(HttpService);
+  beforeEach(() => {
+    nestHttpService = { request: jest.fn() };
+    service = new HttpService(nestHttpService as unknown as NestHttpService);
   });
 
-  afterAll(() => {
-    server.closeAllConnections();
-    server.close();
+  afterEach(() => {
+    jest.clearAllMocks();
   });
 
-  it('sends the request and returns the typed response', async () => {
-    const result = await service.request<Record<string, string>>({
-      url: `${url}/ok`,
+  it('sends the request and parses the JSON response', async () => {
+    nestHttpService.request.mockReturnValue(of(response('{"name":"Ana"}')));
+
+    const result = await service.request<{ name: string }>({
+      url: 'https://api.test/users',
       method: 'POST',
       headers: { Authorization: 'Bearer key' },
-      params: { q: 'a b' },
       body: { name: 'Ana' },
     });
 
-    expect(result).toMatchObject({
-      method: 'POST',
-      auth: 'Bearer key',
-      type: 'application/json',
-      body: '{"name":"Ana"}',
-    });
-    expect(result.path).toMatch(/^\/ok\?q=a(\+|%20)b$/);
+    expect(result._unsafeUnwrap()).toEqual({ name: 'Ana' });
+    expect(nestHttpService.request).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: 'https://api.test/users',
+        method: 'POST',
+        headers: { Authorization: 'Bearer key' },
+        data: { name: 'Ana' },
+        timeout: 15000,
+        responseType: 'text',
+      }),
+    );
   });
 
-  it('supports empty responses', async () => {
-    await expect(
-      service.request({ url: `${url}/empty`, method: 'DELETE' }),
-    ).resolves.toBeUndefined();
+  it('uses GET when no method is given', async () => {
+    nestHttpService.request.mockReturnValue(of(response('{}')));
+
+    await service.request({ url: 'https://api.test/users' });
+
+    expect(nestHttpService.request).toHaveBeenCalledWith(
+      expect.objectContaining({ method: 'GET' }),
+    );
+  });
+
+  it('returns undefined for an empty response', async () => {
+    nestHttpService.request.mockReturnValue(of(response('', 204)));
+
+    const result = await service.request({ url: 'https://api.test/users/1' });
+
+    expect(result._unsafeUnwrap()).toBeUndefined();
   });
 
   it('keeps the status and body of an error response', async () => {
-    await expect(
-      service.request({ url: `${url}/error` }),
-    ).rejects.toMatchObject({ status: 422, body: '{"e":1}' });
+    nestHttpService.request.mockReturnValue(
+      throwError(() => axiosError(422, '{"error":"invalid"}')),
+    );
+
+    const result = await service.request({ url: 'https://api.test/users' });
+
+    expect(result._unsafeUnwrapErr()).toMatchObject({
+      status: 422,
+      body: '{"error":"invalid"}',
+    });
   });
 
-  it.each(['html', 'slow'])('has no status when it is %s', async (path) => {
-    const promise = service.request({ url: `${url}/${path}`, timeoutMs: 200 });
+  it('has no status when the response is not valid JSON', async () => {
+    nestHttpService.request.mockReturnValue(of(response('<html></html>')));
 
-    await expect(promise).rejects.toBeInstanceOf(HttpError);
-    await expect(promise).rejects.toMatchObject({ status: null });
+    const result = await service.request({ url: 'https://api.test/users' });
+
+    expect(result._unsafeUnwrapErr().status).toBeNull();
   });
 
-  it('has no status when the server is unreachable', async () => {
-    await expect(
-      service.request({ url: 'http://127.0.0.1:1' }),
-    ).rejects.toMatchObject({ status: null });
+  it('has no status when the request never gets a response', async () => {
+    nestHttpService.request.mockReturnValue(
+      throwError(() => new Error('socket hang up')),
+    );
+
+    const result = await service.request({ url: 'https://api.test/users' });
+
+    expect(result._unsafeUnwrapErr()).toMatchObject({
+      status: null,
+      message: 'Error: socket hang up',
+    });
   });
 
   it('does not expose the request headers in the error', async () => {
-    const error: unknown = await service
-      .request({ url: `${url}/error`, headers: { Authorization: 'secret' } })
-      .catch((reason: unknown) => reason);
+    nestHttpService.request.mockReturnValue(
+      throwError(() => axiosError(401, 'unauthorized')),
+    );
+
+    const result = await service.request({ url: 'https://api.test/users' });
+    const error = result._unsafeUnwrapErr();
 
     expect(JSON.stringify(error) + String(error)).not.toContain('secret');
   });

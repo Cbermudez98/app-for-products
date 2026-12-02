@@ -25,6 +25,8 @@ describe('ProductService', () => {
     const products = [{ uuid: 'uuid', name: 'Product' }];
     repository.find.mockResolvedValue(products);
 
-    await expect(service.getProducts()).resolves.toEqual(products);
+    const result = await service.getProducts();
+
+    expect(result._unsafeUnwrap()).toEqual(products);
   });
 });

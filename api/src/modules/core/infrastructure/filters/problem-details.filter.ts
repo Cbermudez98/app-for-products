@@ -12,6 +12,7 @@ import {
   DomainError,
   DomainErrorKind,
 } from '@modules/shared/domain/errors/domain.error';
+import { UnexpectedError } from '@modules/shared/domain/errors/unexpected.error';
 import { ValidationError } from '@modules/shared/domain/errors/validation.error';
 import { IProblemDetails } from '../interfaces/problem-details';
 
@@ -26,6 +27,7 @@ const STATUS_BY_KIND: Record<DomainErrorKind, HttpStatus> = {
   REJECTED: HttpStatus.UNPROCESSABLE_ENTITY,
   EXTERNAL_FAILURE: HttpStatus.BAD_GATEWAY,
   EXTERNAL_TIMEOUT: HttpStatus.GATEWAY_TIMEOUT,
+  UNEXPECTED: HttpStatus.INTERNAL_SERVER_ERROR,
 };
 
 @Catch()
@@ -41,7 +43,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     if (problem.status === 500) {
       this.logger.error(
         `${request.method} ${request.path}`,
-        error instanceof Error ? error.stack : String(error),
+        this.describe(error instanceof UnexpectedError ? error.cause : error),
       );
     }
     if (response.headersSent) {
@@ -57,6 +59,9 @@ export class ProblemDetailsFilter implements ExceptionFilter {
   }
 
   private toProblem(error: unknown): Problem {
+    if (error instanceof UnexpectedError) {
+      return this.fromHttp(HttpStatus.INTERNAL_SERVER_ERROR);
+    }
     if (error instanceof DomainError) return this.fromDomain(error);
     if (error instanceof HttpException) {
       return this.fromHttp(error.getStatus(), error.message);
@@ -87,6 +92,12 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       status,
       ...(detail && { detail }),
     };
+  }
+
+  private describe(error: unknown): string {
+    return error instanceof Error
+      ? (error.stack ?? error.message)
+      : String(error);
   }
 
   private isClientError(

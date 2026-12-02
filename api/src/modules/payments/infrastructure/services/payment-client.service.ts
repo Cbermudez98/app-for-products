@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { ResultAsync } from 'neverthrow';
 import { CONSTANTS } from '@modules/core/application/constants/constants';
 import { IEnv } from '@modules/core/infrastructure/config/env.schema';
 import {
@@ -8,13 +9,13 @@ import {
   ISignature,
   PaymentAuth,
 } from '@modules/payments/domain/entity/payment-client.entity';
-import { IPaymentClientPort } from '@modules/payments/domain/port/payment-client.port';
 import {
   PaymentGatewayRefusedError,
   PaymentNotFoundError,
   PaymentRejectedError,
   PaymentResultUnknownError,
 } from '@modules/payments/domain/errors/payment.errors';
+import { IPaymentClientPort } from '@modules/payments/domain/port/payment-client.port';
 import { DomainError } from '@modules/shared/domain/errors/domain.error';
 import { HttpError } from '@modules/shared/domain/errors/http.error';
 import { type IHttpPort } from '@modules/shared/domain/port/http.port';
@@ -35,22 +36,26 @@ export class PaymentClientService implements IPaymentClientPort {
     private readonly configService: ConfigService<IEnv, true>,
   ) {}
 
-  async request<T>({ path, auth, method, body }: IPaymentRequest): Promise<T> {
-    try {
-      const { data } = await this.http.request<{ data: T }>({
+  request<T>({
+    path,
+    auth,
+    method,
+    body,
+  }: IPaymentRequest): ResultAsync<T, DomainError> {
+    return this.http
+      .request<{ data: T }>({
         url: `${this.env('PAYMENT_API_URL')}${path}`,
         method,
         headers: this.authHeaders(auth),
         body,
+      })
+      .map((response) => response.data)
+      .mapErr((error) => {
+        this.logger.error(
+          `${path}: ${error.status ?? error.message} ${error.body}`,
+        );
+        return this.toDomainError(error);
       });
-      return data;
-    } catch (error) {
-      if (!(error instanceof HttpError)) throw error;
-      this.logger.error(
-        `${path}: ${error.status ?? error.message} ${error.body}`,
-      );
-      throw this.toDomainError(error);
-    }
   }
 
   sign({ reference, amountInCents, currency }: ISignature): string {
@@ -72,7 +77,6 @@ export class PaymentClientService implements IPaymentClientPort {
   }
 
   private toDomainError({ status }: HttpError): DomainError {
-    // Sin respuesta o con un 5xx no se sabe si el cobro alcanzó a crearse
     if (status === null || status >= 500) {
       return new PaymentResultUnknownError();
     }

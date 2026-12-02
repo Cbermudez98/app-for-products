@@ -17,12 +17,12 @@ export class ProductController {
   ) {}
 
   @Get()
-  async getProducts() {
+  getProducts() {
     return this.getProductUseCase.execute();
   }
 
   @Get('/:id')
-  async getProduct(@Param('id', UuidPipe) id: string) {
+  getProduct(@Param('id', UuidPipe) id: string) {
     return this.getProductByIdUseCase.execute(id);
   }
 }

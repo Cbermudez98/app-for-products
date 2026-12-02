@@ -1,3 +1,5 @@
+import type { ResultAsync } from 'neverthrow';
+import type { DomainError } from '@modules/shared/domain/errors/domain.error';
 import {
   IAcceptance,
   ICharge,
@@ -6,9 +8,9 @@ import {
 } from '../entity/payment.entity';
 
 export interface IPaymentGatewayPort {
-  getAcceptance(): Promise<IAcceptance>;
-  getEncryptionKey(): Promise<IEncryptionKey>;
-  createPayment(charge: ICharge): Promise<IPayment>;
-  getPayment(id: IPayment['id']): Promise<IPayment>;
-  findByReference(reference: string): Promise<IPayment | null>;
+  getAcceptance(): ResultAsync<IAcceptance, DomainError>;
+  getEncryptionKey(): ResultAsync<IEncryptionKey, DomainError>;
+  createPayment(charge: ICharge): ResultAsync<IPayment, DomainError>;
+  getPayment(id: IPayment['id']): ResultAsync<IPayment, DomainError>;
+  findByReference(reference: string): ResultAsync<IPayment | null, DomainError>;
 }
