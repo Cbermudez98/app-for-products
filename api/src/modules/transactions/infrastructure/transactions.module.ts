@@ -15,6 +15,7 @@ import { TransactionController } from './controllers/transaction.controller';
 import { CustomerEntity } from './entity/customer.entity';
 import { DeliveryEntity } from './entity/delivery.entity';
 import { TransactionEntity } from './entity/transaction.entity';
+import { StockReservationService } from './services/stock-reservation.service';
 import { TransactionSyncService } from './services/transaction-sync.service';
 import { TransactionService } from './services/transaction.service';
 
@@ -29,6 +30,10 @@ import { TransactionService } from './services/transaction.service';
   ],
   providers: [
     TransactionSyncService,
+    {
+      provide: CONSTANTS.STOCK_RESERVATION_PORT,
+      useClass: StockReservationService,
+    },
     {
       provide: CONSTANTS.TRANSACTION_PORT,
       useClass: TransactionService,
@@ -74,5 +79,6 @@ import { TransactionService } from './services/transaction.service';
     },
   ],
   controllers: [TransactionController],
+  exports: [CONSTANTS.STOCK_RESERVATION_PORT],
 })
 export class TransactionsModule {}
