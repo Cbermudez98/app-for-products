@@ -1,17 +1,10 @@
 import type { ICustomer } from "./customer.interface";
 
 export type PaymentStatus =
-  | "PENDING"
-  | "APPROVED"
-  | "DECLINED"
-  | "VOIDED"
-  | "ERROR";
+  "PENDING" | "APPROVED" | "DECLINED" | "VOIDED" | "ERROR";
 
 export type DeliveryStatus =
-  | "PENDING"
-  | "ASSIGNED"
-  | "CANCELLED"
-  | "OUT_OF_STOCK";
+  "PENDING" | "ASSIGNED" | "CANCELLED" | "OUT_OF_STOCK";
 
 export interface IFees {
   baseFeeInCents: number;

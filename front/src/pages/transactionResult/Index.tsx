@@ -10,17 +10,20 @@ import type {
 import { closeCheckout } from "../../redux/checkoutSlice";
 import { clearCustomer } from "../../redux/customerSlice";
 import type { RootState } from "../../redux/store";
+import { hideToast, showToast } from "../../redux/toastSlice";
 import { apiSlice, useGetTransactionQuery } from "../../redux/apiSlice";
 import { formatCents } from "../../utils/format/formatPrice";
 
 const POLLING_MS = 3000;
 const REDIRECT_MS = 8000;
 const NOT_FOUND_MS = 15000;
+const SLOW_MS = 30000;
 
 interface IResult {
   title: string;
   message: string;
   variant: "info" | "error";
+  toast: string;
 }
 
 const RESULTS: Record<Exclude<PaymentStatus, "PENDING">, IResult> = {
@@ -28,25 +31,32 @@ const RESULTS: Record<Exclude<PaymentStatus, "PENDING">, IResult> = {
     title: "¡Pago aprobado!",
     message: "Tu producto quedó asignado y va en camino.",
     variant: "info",
+    toast: "Pago aprobado",
   },
   DECLINED: {
     title: "Pago rechazado",
     message: "Tu banco rechazó el pago. Intenta con otra tarjeta.",
     variant: "error",
+    toast: "Pago rechazado",
   },
   VOIDED: {
     title: "Pago anulado",
     message: "El pago fue anulado.",
     variant: "info",
+    toast: "Pago anulado",
   },
   ERROR: {
     title: "Error en el pago",
     message: "El pago no se pudo procesar. Inténtalo de nuevo.",
     variant: "error",
+    toast: "El pago no se pudo procesar",
   },
 };
 
-const getResult = ({ status, deliveryStatus }: ITransaction) => {
+const getResult = ({
+  status,
+  deliveryStatus,
+}: ITransaction): IResult | null => {
   if (status === "PENDING") return null;
   if (deliveryStatus === "OUT_OF_STOCK")
     return {
@@ -64,6 +74,10 @@ export const TransactionResult = () => {
   const [isFinal, setIsFinal] = useState(false);
   const [hasWaited, setHasWaited] = useState(false);
   const [isMissing, setIsMissing] = useState(false);
+  const [isSlow, setIsSlow] = useState(false);
+  const [isCurrentPayment] = useState(
+    () => store.getState().checkout.transactionUuid === uuid,
+  );
   const { data, isLoading, isFetching, error, refetch } =
     useGetTransactionQuery(String(uuid), {
       skip: !uuid,
@@ -72,7 +86,6 @@ export const TransactionResult = () => {
     });
 
   const result = data ? getResult(data) : null;
-  // Con un estado final ya no hay nada más que consultar
   if (!isFinal && result) setIsFinal(true);
 
   const isNotFound =
@@ -80,29 +93,45 @@ export const TransactionResult = () => {
   if (!isMissing && isNotFound && hasWaited) setIsMissing(true);
 
   useEffect(() => {
-    const timer = setTimeout(() => setHasWaited(true), NOT_FOUND_MS);
-    return () => clearTimeout(timer);
+    const waited = setTimeout(() => setHasWaited(true), NOT_FOUND_MS);
+    const slow = setTimeout(() => setIsSlow(true), SLOW_MS);
+    return () => {
+      clearTimeout(waited);
+      clearTimeout(slow);
+    };
   }, []);
+
+  const toastMessage = isMissing
+    ? "El pago no se procesó"
+    : (result?.toast ?? null);
+  const toastVariant =
+    isMissing || result?.variant === "error" ? "error" : "success";
+  useEffect(() => {
+    if (!toastMessage || !isCurrentPayment) return;
+    dispatch(showToast({ message: toastMessage, variant: toastVariant }));
+  }, [toastMessage, toastVariant, isCurrentPayment, dispatch]);
+
+  useEffect(() => () => void dispatch(hideToast()), [dispatch]);
 
   const isApproved = data?.status === "APPROVED";
   useEffect(() => {
     if (!isFinal && !isMissing) return;
-    if (store.getState().checkout.transactionUuid !== uuid) return;
+    if (!isCurrentPayment) return;
     dispatch(closeCheckout());
     if (isApproved) dispatch(clearCustomer());
-  }, [isFinal, isMissing, isApproved, uuid, store, dispatch]);
+  }, [isFinal, isMissing, isApproved, isCurrentPayment, uuid, dispatch]);
 
   const productUuid = data?.productUuid;
   useEffect(() => {
     if (!isFinal || !productUuid) return;
-    // El stock cambió: obliga a pedir los productos de nuevo
     dispatch(apiSlice.util.invalidateTags(["Product"]));
+    if (!isCurrentPayment) return;
     const timer = setTimeout(
       () => navigate(`/products/${productUuid}`, { replace: true }),
       REDIRECT_MS,
     );
     return () => clearTimeout(timer);
-  }, [isFinal, productUuid, dispatch, navigate]);
+  }, [isFinal, productUuid, isCurrentPayment, dispatch, navigate]);
 
   if (isLoading) return <Loader message="Consultando el pago..." />;
   if (isMissing)
@@ -112,6 +141,16 @@ export const TransactionResult = () => {
         title="El pago no se procesó"
         message="No llegó a registrarse, así que no se hizo ningún cobro. Puedes intentarlo de nuevo."
         showBackLink
+      />
+    );
+  if ((isNotFound || data?.status === "PENDING") && isSlow)
+    return (
+      <StatusMessage
+        title="Tu pago sigue en proceso"
+        message="La pasarela de pagos está tardando más de lo normal. Puedes esperar aquí o salir: el resultado te aparecerá al volver y no se hará ningún cobro doble."
+        showBackLink
+        backTo={data ? `/products/${data.productUuid}` : "/"}
+        backLabel={data ? "Volver al producto" : "Volver a los productos"}
       />
     );
   if (isNotFound) return <Loader message="Estamos confirmando tu pago..." />;
@@ -132,7 +171,7 @@ export const TransactionResult = () => {
     <StatusMessage
       variant={result.variant}
       title={result.title}
-      message={`${result.message} Total: ${formatCents(data.totalInCents)}. Transacción: ${data.uuid}. En unos segundos volverás al producto.`}
+      message={`${result.message} Total: ${formatCents(data.totalInCents)}. Transacción: ${data.uuid}.${isCurrentPayment ? " En unos segundos volverás al producto." : ""}`}
       showBackLink
       backTo={`/products/${data.productUuid}`}
       backLabel="Volver al producto"

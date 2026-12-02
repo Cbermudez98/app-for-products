@@ -11,6 +11,7 @@ import {
   useLazyGetEncryptionKeyQuery,
 } from "../../redux/apiSlice";
 import { cancelPayment, startPayment } from "../../redux/checkoutSlice";
+import { hideToast, showToast } from "../../redux/toastSlice";
 import { tokenizeCard } from "../../utils/payment/tokenizeCard";
 import { CheckoutForm } from "../checkoutForm/Index";
 import { Loader } from "../loader/Index";
@@ -62,12 +63,20 @@ export const CheckoutModal = ({ product, onClose }: ICheckoutModalProps) => {
     const { uuid, customer, card } = checkout;
     setError("");
     setIsPaying(true);
+    dispatch(
+      showToast({
+        message: "Estamos procesando tu pago. Esto puede tardar unos segundos.",
+        variant: "info",
+        isPersistent: true,
+      }),
+    );
 
     let cardToken: string;
     try {
       const { publicKey } = await getEncryptionKey().unwrap();
       cardToken = await tokenizeCard(card, publicKey);
     } catch {
+      dispatch(hideToast());
       setError("No pudimos validar la tarjeta. No se hizo ningún cobro.");
       setIsPaying(false);
       return;
@@ -97,6 +106,7 @@ export const CheckoutModal = ({ product, onClose }: ICheckoutModalProps) => {
       const status = (paymentError as { status?: number | string }).status;
       if (typeof status === "number" && status < 500) {
         dispatch(cancelPayment());
+        dispatch(hideToast());
         setError(
           status === 409
             ? "El producto se agotó. No se hizo ningún cobro."
@@ -105,7 +115,6 @@ export const CheckoutModal = ({ product, onClose }: ICheckoutModalProps) => {
         setIsPaying(false);
         return;
       }
-      // Sin respuesta clara: el resultado se consulta con el mismo número
     }
     await goToResult(uuid);
   };
