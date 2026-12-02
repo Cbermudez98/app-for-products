@@ -18,6 +18,7 @@ export interface ITransaction extends IFees {
   deliveryStatus: DeliveryStatus;
   productAmountInCents: number;
   totalInCents: number;
+  createdAt: string;
 }
 
 export interface IContract {

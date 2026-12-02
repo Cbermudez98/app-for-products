@@ -11,6 +11,7 @@ import {
   useLazyGetEncryptionKeyQuery,
 } from "../../redux/apiSlice";
 import { cancelPayment, startPayment } from "../../redux/checkoutSlice";
+import { addTransaction, removeTransaction } from "../../redux/historySlice";
 import { hideToast, showToast } from "../../redux/toastSlice";
 import { tokenizeCard } from "../../utils/payment/tokenizeCard";
 import { CheckoutForm } from "../checkoutForm/Index";
@@ -83,6 +84,7 @@ export const CheckoutModal = ({ product, onClose }: ICheckoutModalProps) => {
     }
 
     dispatch(startPayment(uuid));
+    dispatch(addTransaction(uuid));
     try {
       await createTransaction({
         uuid,
@@ -106,6 +108,7 @@ export const CheckoutModal = ({ product, onClose }: ICheckoutModalProps) => {
       const status = (paymentError as { status?: number | string }).status;
       if (typeof status === "number" && status < 500) {
         dispatch(cancelPayment());
+        dispatch(removeTransaction(uuid));
         dispatch(hideToast());
         setError(
           status === 409

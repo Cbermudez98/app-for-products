@@ -10,6 +10,7 @@ import type {
 import { closeCheckout } from "../../redux/checkoutSlice";
 import { clearCustomer } from "../../redux/customerSlice";
 import type { RootState } from "../../redux/store";
+import { removeTransaction } from "../../redux/historySlice";
 import { hideToast, showToast } from "../../redux/toastSlice";
 import { apiSlice, useGetTransactionQuery } from "../../redux/apiSlice";
 import { formatCents } from "../../utils/format/formatPrice";
@@ -116,6 +117,7 @@ export const TransactionResult = () => {
   const isApproved = data?.status === "APPROVED";
   useEffect(() => {
     if (!isFinal && !isMissing) return;
+    if (isMissing && uuid) dispatch(removeTransaction(uuid));
     if (!isCurrentPayment) return;
     dispatch(closeCheckout());
     if (isApproved) dispatch(clearCustomer());

@@ -1,8 +1,10 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { apiSlice } from "./apiSlice";
 import { checkoutSlice } from "./checkoutSlice";
+import { historySlice } from "./historySlice";
 import { toastSlice } from "./toastSlice";
 import { customerSlice } from "./customerSlice";
+import { saveHistory } from "../utils/storage/history";
 import {
   clearProgress,
   loadProgress,
@@ -17,6 +19,7 @@ export const storeProduct = configureStore({
     [customerSlice.name]: customerSlice.reducer,
     [checkoutSlice.name]: checkoutSlice.reducer,
     [toastSlice.name]: toastSlice.reducer,
+    [historySlice.name]: historySlice.reducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware().concat(apiSlice.middleware),
@@ -47,6 +50,7 @@ const persistProgress = ({
 let saved = storeProduct.getState();
 storeProduct.subscribe(() => {
   const state = storeProduct.getState();
+  if (state.history !== saved.history) saveHistory(state.history);
   if (state.customer !== saved.customer || state.checkout !== saved.checkout)
     persistProgress(state);
   saved = state;
