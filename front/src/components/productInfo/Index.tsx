@@ -28,6 +28,10 @@ export const ProductInfo = ({ product }: { product: IProduct }) => {
           className="product-info__image"
           src={product.image}
           alt={product.name}
+          width={600}
+          height={600}
+          fetchPriority="high"
+          decoding="async"
         />
         <div className="product-info__body">
           <h1 className="product-info__title">{product.name}</h1>
