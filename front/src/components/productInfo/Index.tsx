@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import type { IProduct } from "../../interfaces/products.interface";
 import { closeCheckout, openCheckout } from "../../redux/checkoutSlice";
 import type { RootState } from "../../redux/store";
+import { Button } from "../button/Index";
 import { formatPrice } from "../../utils/format/formatPrice";
 import { CheckoutModal } from "../checkoutModal/Index";
 import "./productInfo.css";
@@ -29,14 +30,12 @@ export const ProductInfo = ({ product }: { product: IProduct }) => {
           <p className="product-info__price">{formatPrice(product.price)}</p>
           <p className="product-info__description">{product.description}</p>
           <p className="product-info__stock">Disponibles: {product.stock}</p>
-          <button
-            className="button"
-            type="button"
+          <Button
             disabled={product.stock < 1}
             onClick={() => dispatch(openCheckout(product.uuid))}
           >
             {product.stock < 1 ? "Agotado" : "Pagar con tarjeta de crédito"}
-          </button>
+          </Button>
         </div>
       </article>
       {isCheckoutOpen && (

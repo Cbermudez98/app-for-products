@@ -4,61 +4,6 @@
   gap: 16px;
 }
 
-.checkout-form__section {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: none;
-}
-
-.checkout-form__legend {
-  margin-bottom: 16px;
-  padding: 0;
-  font-weight: 700;
-}
-
-.checkout-form__field {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 90px;
-  color: var(--color-text-muted);
-  font-size: 0.9rem;
-}
-
-.checkout-form__field input,
-.checkout-form__field select {
-  width: 100%;
-  padding: 10px;
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  color: var(--color-text);
-  font: inherit;
-  font-size: 1rem;
-}
-
-.checkout-form__row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-
-.checkout-form__check {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: 0.9rem;
-}
-
-.checkout-form__check a {
-  color: var(--color-primary);
-}
-
 .checkout-form__error {
   margin: 0;
   color: var(--color-error);

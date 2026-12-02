@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "../../redux/store";
 import { hideToast } from "../../redux/toastSlice";
+import { IconButton } from "../iconButton/Index";
 import "./toast.css";
 
 const VISIBLE_MS = 5000;
@@ -43,14 +44,10 @@ export const Toast = () => {
             <span className="toast__spinner" aria-hidden="true" />
           )}
           <p className="toast__message">{toast.message}</p>
-          <button
-            className="toast__close"
-            type="button"
-            aria-label="Cerrar aviso"
+          <IconButton
+            label="Cerrar aviso"
             onClick={() => dispatch(hideToast(toast.id))}
-          >
-            ×
-          </button>
+          />
         </>
       )}
     </div>

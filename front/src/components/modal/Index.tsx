@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { IconButton } from "../iconButton/Index";
 import "./modal.css";
 
 interface IModalProps {
@@ -38,15 +39,12 @@ export const Modal = ({
     >
       <header className="modal__header">
         <h2 className="modal__title">{title}</h2>
-        <button
+        <IconButton
           className="modal__close"
-          type="button"
-          aria-label="Cerrar"
+          label="Cerrar"
           onClick={onClose}
           disabled={isLocked}
-        >
-          ×
-        </button>
+        />
       </header>
       {children}
     </dialog>

@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { Button } from "../button/Index";
 import "./statusMessage.css";
 
 interface IStatusMessageProps {
@@ -31,14 +32,9 @@ export const StatusMessage = ({
         <h2 className="status__title">{title}</h2>
         <p className="status__message">{message}</p>
         {onRetry && (
-          <button
-            className="button"
-            type="button"
-            onClick={onRetry}
-            disabled={isRetrying}
-          >
+          <Button onClick={onRetry} disabled={isRetrying}>
             {isRetrying ? "Reintentando..." : "Reintentar"}
-          </button>
+          </Button>
         )}
         {showBackLink && (
           <Link className="status__link" to={backTo}>

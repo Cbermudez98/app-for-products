@@ -1,5 +1,6 @@
 import type { IFees } from "../../interfaces/payment.interface";
 import type { IProduct } from "../../interfaces/products.interface";
+import { Button } from "../button/Index";
 import { formatCents } from "../../utils/format/formatPrice";
 import { Modal } from "../modal/Index";
 import "./paymentSummary.css";
@@ -54,14 +55,9 @@ export const PaymentSummary = ({
           {error}
         </p>
       )}
-      <button
-        className="button summary__pay"
-        type="button"
-        onClick={onPay}
-        disabled={isPaying}
-      >
+      <Button isFullWidth onClick={onPay} disabled={isPaying}>
         {isPaying ? "Procesando..." : `Pagar ${formatCents(total)}`}
-      </button>
+      </Button>
     </Modal>
   );
 };

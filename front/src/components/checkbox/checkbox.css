@@ -1,0 +1,16 @@
+.checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+.checkbox__input {
+  flex-shrink: 0;
+  margin: 2px 0 0;
+  accent-color: var(--color-primary);
+}
+
+.checkbox a {
+  color: var(--color-primary);
+}

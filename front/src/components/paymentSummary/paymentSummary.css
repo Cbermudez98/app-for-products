@@ -27,7 +27,3 @@
 .summary__error {
   color: var(--color-error);
 }
-
-.summary__pay {
-  width: 100%;
-}

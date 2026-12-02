@@ -10,8 +10,12 @@ import {
   formatExpiry,
   isValidLuhn,
 } from "../../utils/payment/cardNumber";
+import { Button } from "../button/Index";
+import { Checkbox } from "../checkbox/Index";
 import { CreditCard } from "../creditCard/Index";
 import { CustomerFields } from "../customerFields/Index";
+import { FormRow, FormSection } from "../formSection/Index";
+import { Input } from "../input/Index";
 import "./checkoutForm.css";
 
 interface ICheckoutFormProps {
@@ -104,8 +108,7 @@ export const CheckoutForm = ({
         </p>
       )}
       <CustomerFields />
-      <fieldset className="checkout-form__section" ref={cardFieldsRef}>
-        <legend className="checkout-form__legend">Datos de pago</legend>
+      <FormSection title="Datos de pago" ref={cardFieldsRef}>
         <CreditCard
           number={number}
           holder={holder}
@@ -113,99 +116,72 @@ export const CheckoutForm = ({
           brand={detectBrand(number)}
           isLeaving={isLeaving}
         />
-        <label className="checkout-form__field">
-          Nombre en la tarjeta
-          <input
-            name="holder"
-            autoComplete="cc-name"
-            value={holder}
-            onChange={(event) => setHolder(event.target.value)}
-            minLength={5}
-            maxLength={60}
-            required
-          />
-        </label>
-        <label className="checkout-form__field">
-          Número de tarjeta
-          <input
-            name="number"
+        <Input
+          label="Nombre en la tarjeta"
+          name="holder"
+          autoComplete="cc-name"
+          value={holder}
+          onChange={(event) => setHolder(event.target.value)}
+          minLength={5}
+          maxLength={60}
+          required
+        />
+        <Input
+          label="Número de tarjeta"
+          name="number"
+          inputMode="numeric"
+          autoComplete="cc-number"
+          value={number}
+          onChange={(event) => setNumber(formatCardNumber(event.target.value))}
+          maxLength={19}
+          error={isLuhnError ? "El número de tarjeta no es válido." : undefined}
+          required
+        />
+        <FormRow>
+          <Input
+            label="Vencimiento"
+            name="expiry"
+            autoComplete="cc-exp"
+            placeholder="MM/AA"
             inputMode="numeric"
-            autoComplete="cc-number"
-            value={number}
-            onChange={(event) =>
-              setNumber(formatCardNumber(event.target.value))
-            }
-            maxLength={19}
-            aria-invalid={isLuhnError}
+            value={expiry}
+            onChange={(event) => setExpiry(formatExpiry(event.target.value))}
+            pattern="(0[1-9]|1[0-2])/[0-9]{2}"
+            title="Usa el formato MM/AA"
+            maxLength={5}
             required
           />
-          {isLuhnError && (
-            <span className="checkout-form__error" role="alert">
-              El número de tarjeta no es válido.
-            </span>
-          )}
-        </label>
-        <div className="checkout-form__row">
-          <label className="checkout-form__field">
-            Vencimiento
-            <input
-              name="expiry"
-              autoComplete="cc-exp"
-              placeholder="MM/AA"
-              inputMode="numeric"
-              value={expiry}
-              onChange={(event) => setExpiry(formatExpiry(event.target.value))}
-              pattern="(0[1-9]|1[0-2])/[0-9]{2}"
-              title="Usa el formato MM/AA"
-              maxLength={5}
-              required
-            />
-          </label>
-          <label className="checkout-form__field">
-            CVC
-            <input
-              name="cvc"
-              type="password"
-              inputMode="numeric"
-              autoComplete="cc-csc"
-              pattern="[0-9]{3,4}"
-              title="3 o 4 dígitos"
-              maxLength={4}
-              required
-            />
-          </label>
-        </div>
-      </fieldset>
-      <label className="checkout-form__check">
-        <input type="checkbox" required />
-        <span>
-          He leído y acepto los{" "}
-          <a href={acceptance.terms.url} target="_blank" rel="noreferrer">
-            términos y condiciones
-          </a>
-        </span>
-      </label>
-      <label className="checkout-form__check">
-        <input type="checkbox" required />
-        <span>
-          Autorizo el{" "}
-          <a
-            href={acceptance.personalData.url}
-            target="_blank"
-            rel="noreferrer"
-          >
-            tratamiento de mis datos personales
-          </a>
-        </span>
-      </label>
+          <Input
+            label="CVC"
+            name="cvc"
+            type="password"
+            inputMode="numeric"
+            autoComplete="cc-csc"
+            pattern="[0-9]{3,4}"
+            title="3 o 4 dígitos"
+            maxLength={4}
+            required
+          />
+        </FormRow>
+      </FormSection>
+      <Checkbox required>
+        He leído y acepto los{" "}
+        <a href={acceptance.terms.url} target="_blank" rel="noreferrer">
+          términos y condiciones
+        </a>
+      </Checkbox>
+      <Checkbox required>
+        Autorizo el{" "}
+        <a href={acceptance.personalData.url} target="_blank" rel="noreferrer">
+          tratamiento de mis datos personales
+        </a>
+      </Checkbox>
       {error && (
         <p className="checkout-form__error" role="alert">
           {error}
         </p>
       )}
-      <button className="button" type="submit">
-        Continuar
-      </button>
+      <Button type="submit">Continuar</Button>
     </form>
   );
 };
