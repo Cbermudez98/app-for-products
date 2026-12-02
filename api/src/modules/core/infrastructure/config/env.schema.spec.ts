@@ -18,6 +18,7 @@ describe('envSchema', () => {
       PORT: 3000,
       BASE_FEE_IN_CENTS: 300000,
       DELIVERY_FEE_IN_CENTS: 1000000,
+      CORS_ORIGINS: 'http://localhost:5173',
     });
   });
 
