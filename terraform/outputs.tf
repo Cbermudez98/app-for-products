@@ -27,3 +27,8 @@ output "api_docs_url" {
   description = "Swagger UI of the API."
   value       = module.api.docs_url
 }
+
+output "docs_path" {
+  description = "Path in the front distribution where the API code documentation is published."
+  value       = module.front.docs_path
+}
