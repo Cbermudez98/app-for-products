@@ -12,11 +12,11 @@ An online store where a customer picks a product, enters their delivery details 
 | [Purchase flow](#purchase-flow) | The steps of a purchase, from the product to the payment result |
 | [API](#api) | The endpoints |
 | [Data model](#data-model) | Tables, statuses and amounts |
-| [Architecture](#architecture) | [Hexagonal API](#api-hexagonal), [Railway Oriented Programming](#railway-oriented-programming) and the [front](#front) |
+| [Architecture](#architecture) | [C4 diagrams](#c4-diagrams), [hexagonal API](#api-hexagonal), [Railway Oriented Programming](#railway-oriented-programming) and the [front](#front) |
 | [Background jobs and shipping](#background-jobs-and-shipping) | Payment validation and the simulated carrier, in the same Lambda |
 | [Tests and coverage](#tests-and-coverage) | Unit test coverage and the [integration tests](#integration-tests) |
 | [Security](#security) | Headers, CORS, rate limit, validation and secrets |
-| [Infrastructure](#infrastructure) | The AWS stack and the Terraform modules |
+| [Infrastructure](#infrastructure) | The DevOps diagram, the AWS stack and the Terraform modules |
 | [CI/CD](#cicd) | [Continuous integration](#continuous-integration) and [deployment](#deployment) |
 | [Running locally](#running-locally) | How to run the [API](#api-1) and the [front](#front-1) |
 | [Known limitations](#known-limitations) | What is still pending |
@@ -55,6 +55,7 @@ front/       React + Vite SPA (Redux Toolkit, RTK Query, React Router)
 terraform/   Infrastructure as code: one module for the API, one for the front
 postman/     Integration tests that run against the deployed API
 .github/     CI (tests, coverage, audit, secret scan, SonarQube) and deploy workflows
+docs/        Architecture diagrams (editable .drawio.svg files)
 ```
 
 ## Purchase flow
@@ -77,18 +78,20 @@ sequenceDiagram
     participant G as Payment gateway
     participant A as API
     participant D as Postgres
+    participant Q as SQS
 
     C->>F: Product, customer, delivery and card
     F->>G: Encrypted card
     G-->>F: Card token
     F->>A: POST /transactions (card token)
-    A->>D: Transaction PENDING + reserved unit
+    A->>D: Customer, delivery and PENDING transaction (holds one unit)
     A->>G: Charge the total
     A-->>F: Transaction PENDING
     loop Every minute, for up to 5 minutes
         A->>G: Scheduler asks for the payment status
     end
-    A->>D: APPROVED: stock - 1, delivery ASSIGNED, shipment started
+    A->>D: APPROVED: stock - 1, delivery ASSIGNED
+    A->>Q: First shipping step
     loop Until it is not PENDING
         F->>A: GET /transactions/:id
     end
@@ -185,6 +188,24 @@ erDiagram
 - **Schema changes:** handled by TypeORM migrations in `api/src/migrations`. The 20 demo products come from a seed.
 
 ## Architecture
+
+### C4 diagrams
+
+The diagrams follow the [C4 model](https://c4model.com). They are `.drawio.svg` files in [`docs/diagrams`](docs/diagrams): GitHub shows them as images, and [draw.io](https://www.drawio.com) (or the Draw.io Integration extension for VS Code) opens them for editing.
+
+**Level 1 · Context.** The store and the systems it talks to.
+
+![C4 context diagram](docs/diagrams/c4-context.drawio.svg)
+
+**Level 2 · Containers.** The front, the API, the database, the scheduler and the shipments queue.
+
+![C4 container diagram](docs/diagrams/c4-container.drawio.svg)
+
+**Level 3 · Components.** The API modules and the background components that run in the same Lambda.
+
+![C4 component diagram](docs/diagrams/c4-component.drawio.svg)
+
+The carrier is drawn as an external system, as it would be in a real product. In this project it is [simulated with faker](#background-jobs-and-shipping) inside the API.
 
 ### API: hexagonal
 
@@ -314,18 +335,9 @@ The collection never writes to the database by accident:
 
 ## Infrastructure
 
-```mermaid
-flowchart LR
-    U[Browser] -->|HTTPS| CF[CloudFront<br/>security headers]
-    CF -->|OAC| S3[(S3 bucket<br/>private)]
-    U -->|HTTPS| AGW[API Gateway REST<br/>proxy + throttling]
-    AGW --> L[Lambda<br/>Node.js 24]
-    EB[EventBridge<br/>rate 1 minute] --> L
-    L <-->|shipment steps| Q[SQS + DLQ]
-    L --> SM[Secrets Manager]
-    L --> PG[(Postgres)]
-    L --> GW[Payment gateway<br/>sandbox]
-```
+The DevOps diagram shows the whole path of a change: the pull request and its checks, the deploy workflow, the AWS stack it provisions, and how the store users reach it.
+
+![Architecture and integration flow](docs/diagrams/devops.drawio.svg)
 
 Everything is created with Terraform. The state lives in an encrypted, versioned S3 bucket.
 
@@ -343,14 +355,7 @@ The API is bundled for Lambda with esbuild into a single file (`npm run build:la
 
 ## CI/CD
 
-```mermaid
-flowchart LR
-    PR[Pull request] --> CI{CI}
-    CI -->|every check passes| M[Merge to main]
-    CI -->|a check fails| X[Merge blocked]
-    M --> D[Deploy:<br/>Terraform, Lambda,<br/>S3 and CloudFront]
-    D --> IT[Integration tests<br/>against the deployed API]
-```
+The [DevOps diagram](#infrastructure) shows both workflows, from the pull request to the integration tests.
 
 ### Continuous integration
 
