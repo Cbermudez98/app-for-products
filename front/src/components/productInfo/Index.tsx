@@ -6,9 +6,11 @@ import type { RootState } from "../../redux/store";
 import { Button } from "../button/Index";
 import { formatPrice } from "../../utils/format/formatPrice";
 import { CheckoutModal } from "../checkoutModal/Index";
+import { useTranslation } from "../../i18n/useTranslation";
 import "./productInfo.css";
 
 export const ProductInfo = ({ product }: { product: IProduct }) => {
+  const { t, locale } = useTranslation();
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const pendingPayment = useSelector(
@@ -21,7 +23,7 @@ export const ProductInfo = ({ product }: { product: IProduct }) => {
   return (
     <main className="product-info">
       <Link className="product-info__back" to="/">
-        ← Volver a los productos
+        {t("product.back")}
       </Link>
       <article className="product-info__content">
         <img
@@ -35,14 +37,16 @@ export const ProductInfo = ({ product }: { product: IProduct }) => {
         />
         <div className="product-info__body">
           <h1 className="product-info__title">{product.name}</h1>
-          <p className="product-info__price">{formatPrice(product.price)}</p>
+          <p className="product-info__price">
+            {formatPrice(product.price, locale)}
+          </p>
           <p className="product-info__description">{product.description}</p>
           <p className="product-info__stock">
-            Disponibles: {product.available}
+            {t("product.available", { count: product.available })}
           </p>
           {pendingPayment && !isCheckoutOpen ? (
             <Button onClick={() => navigate(`/transactions/${pendingPayment}`)}>
-              Ver pago en proceso
+              {t("product.viewPending")}
             </Button>
           ) : (
             <Button
@@ -50,14 +54,12 @@ export const ProductInfo = ({ product }: { product: IProduct }) => {
               onClick={() => dispatch(openCheckout(product.uuid))}
             >
               {product.available < 1
-                ? "Agotado"
-                : "Pagar con tarjeta de crédito"}
+                ? t("product.soldOut")
+                : t("product.payWithCard")}
             </Button>
           )}
           {pendingPayment && !isCheckoutOpen && (
-            <p className="product-info__notice">
-              Espera a que termine tu pago actual antes de hacer otra compra.
-            </p>
+            <p className="product-info__notice">{t("product.waitPending")}</p>
           )}
         </div>
       </article>

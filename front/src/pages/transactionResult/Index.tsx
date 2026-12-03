@@ -12,6 +12,7 @@ import {
   getPaymentResult,
   isNotFoundError,
 } from "../../utils/payment/paymentResult";
+import { useTranslation } from "../../i18n/useTranslation";
 
 const POLLING_MS = 3000;
 const REDIRECT_MS = 8000;
@@ -19,6 +20,7 @@ const NOT_FOUND_MS = 15000;
 const SLOW_MS = 90000;
 
 export const TransactionResult = () => {
+  const { t, locale } = useTranslation();
   const { uuid } = useParams();
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -66,55 +68,60 @@ export const TransactionResult = () => {
     return () => clearTimeout(timer);
   }, [isFinal, productUuid, isCurrentPayment, navigate]);
 
-  if (isLoading) return <Loader message="Consultando el pago..." />;
+  if (isLoading) return <Loader message={t("result.checking")} />;
   if (isMissing)
     return (
       <StatusMessage
         variant="error"
-        title="El pago no se procesó"
-        message="No llegó a registrarse, así que no se hizo ningún cobro. Puedes intentarlo de nuevo."
+        title={t("result.missingTitle")}
+        message={t("result.missingMessage")}
         showBackLink
       />
     );
   if ((isNotFound || data?.status === "PENDING") && isSlow)
     return (
       <StatusMessage
-        title="Tu pago sigue en proceso"
-        message="La pasarela de pagos está tardando más de lo normal. Puedes esperar aquí o salir: el resultado te aparecerá al volver y no se hará ningún cobro doble."
+        title={t("result.slowTitle")}
+        message={t("result.slowMessage")}
         showBackLink
         backTo={data ? `/products/${data.productUuid}` : "/"}
-        backLabel={data ? "Volver al producto" : "Volver a los productos"}
+        backLabel={
+          data ? t("common.backToProduct") : t("common.backToProducts")
+        }
       />
     );
-  const keepShopping = <Link to="/">Seguir comprando</Link>;
+  const keepShopping = <Link to="/">{t("common.keepShopping")}</Link>;
   if (isNotFound)
-    return (
-      <Loader message="Estamos confirmando tu pago...">{keepShopping}</Loader>
-    );
+    return <Loader message={t("result.confirming")}>{keepShopping}</Loader>;
   if (!data)
     return (
       <StatusMessage
         variant="error"
-        title="No pudimos consultar el pago"
-        message="Esto no significa que el pago haya fallado. Consulta de nuevo."
+        title={t("result.queryErrorTitle")}
+        message={t("result.queryErrorMessage")}
         onRetry={error ? refetch : undefined}
         isRetrying={isFetching}
         showBackLink
       />
     );
   if (!result)
-    return (
-      <Loader message="Estamos confirmando tu pago...">{keepShopping}</Loader>
-    );
+    return <Loader message={t("result.confirming")}>{keepShopping}</Loader>;
 
   return (
     <StatusMessage
       variant={result.variant}
-      title={result.title}
-      message={`${result.message} Total: ${formatCents(data.totalInCents)}. Transacción: ${data.uuid}.${isCurrentPayment ? " En unos segundos volverás al producto." : ""}`}
+      title={t(result.title)}
+      message={[
+        t(result.message),
+        t("result.summary", {
+          total: formatCents(data.totalInCents, locale),
+          uuid: data.uuid,
+        }),
+        ...(isCurrentPayment ? [t("result.redirect")] : []),
+      ].join(" ")}
       showBackLink
       backTo={`/products/${data.productUuid}`}
-      backLabel="Volver al producto"
+      backLabel={t("common.backToProduct")}
     >
       <PurchaseDetails uuid={data.uuid} />
     </StatusMessage>

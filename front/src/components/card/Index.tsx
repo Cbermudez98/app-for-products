@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import type { IProduct } from "../../interfaces/products.interface";
 import { formatPrice } from "../../utils/format/formatPrice";
+import { useTranslation } from "../../i18n/useTranslation";
 import "./card.css";
 
 interface ICardProps {
@@ -9,6 +10,7 @@ interface ICardProps {
 }
 
 export const Card = ({ product, isPriority = false }: ICardProps) => {
+  const { t, locale } = useTranslation();
   return (
     <article className="card">
       <Link className="card__link" to={`/products/${product.uuid}`}>
@@ -24,8 +26,10 @@ export const Card = ({ product, isPriority = false }: ICardProps) => {
         <div className="card__body">
           <h3 className="card__title">{product.name}</h3>
           <p className="card__description">{product.description}</p>
-          <p className="card__price">{formatPrice(product.price)}</p>
-          <p className="card__stock">Disponibles: {product.available}</p>
+          <p className="card__price">{formatPrice(product.price, locale)}</p>
+          <p className="card__stock">
+            {t("product.available", { count: product.available })}
+          </p>
         </div>
       </Link>
     </article>

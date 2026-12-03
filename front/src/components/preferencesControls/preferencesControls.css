@@ -1,0 +1,38 @@
+.preferences {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.preferences__language {
+  height: 32px;
+  padding: 0 4px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.preferences__language:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.preferences__theme {
+  display: grid;
+  place-items: center;
+  color: var(--color-text);
+}
+
+.preferences__theme svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

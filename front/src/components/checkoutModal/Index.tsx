@@ -24,6 +24,7 @@ import { Loader } from "../loader/Index";
 import { Modal } from "../modal/Index";
 import { PaymentSummary } from "../paymentSummary/Index";
 import { StatusMessage } from "../statusMessage/Index";
+import { useTranslation } from "../../i18n/useTranslation";
 
 const LEAVE_MS = 600;
 
@@ -39,6 +40,7 @@ interface ICheckoutData {
 }
 
 export const CheckoutModal = ({ product, onClose }: ICheckoutModalProps) => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const acceptance = useGetAcceptanceQuery();
@@ -72,7 +74,7 @@ export const CheckoutModal = ({ product, onClose }: ICheckoutModalProps) => {
     setIsPaying(true);
     dispatch(
       showToast({
-        message: "Estamos procesando tu pago. Esto puede tardar unos segundos.",
+        message: t("checkout.processing"),
         variant: "info",
         isPersistent: true,
       }),
@@ -84,7 +86,7 @@ export const CheckoutModal = ({ product, onClose }: ICheckoutModalProps) => {
       cardToken = await tokenizeCard(card, publicKey);
     } catch {
       dispatch(hideToast());
-      setError("No pudimos validar la tarjeta. No se hizo ningún cobro.");
+      setError(t("checkout.cardError"));
       setIsPaying(false);
       return;
     }
@@ -117,9 +119,7 @@ export const CheckoutModal = ({ product, onClose }: ICheckoutModalProps) => {
         dispatch(removeTransaction(uuid));
         dispatch(hideToast());
         setError(
-          status === 409
-            ? "El producto se agotó. No se hizo ningún cobro."
-            : "Revisa tus datos. No se hizo ningún cobro.",
+          status === 409 ? t("checkout.soldOut") : t("checkout.checkData"),
         );
         setIsPaying(false);
         return;
@@ -135,12 +135,12 @@ export const CheckoutModal = ({ product, onClose }: ICheckoutModalProps) => {
       isLocked={isPaying || isLeaving}
     >
       {acceptance.isLoading || fees.isLoading ? (
-        <Loader message="Preparando el pago..." />
+        <Loader message={t("checkout.preparing")} />
       ) : !acceptance.data || !fees.data ? (
         <StatusMessage
           variant="error"
-          title="No pudimos preparar el pago"
-          message="Ocurrió un problema. Inténtalo de nuevo."
+          title={t("checkout.errorTitle")}
+          message={t("common.tryAgain")}
           onRetry={() => {
             if (!acceptance.data) acceptance.refetch();
             if (!fees.data) fees.refetch();

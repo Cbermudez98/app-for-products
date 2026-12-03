@@ -1,9 +1,21 @@
-const formatter = new Intl.NumberFormat("es-CO", {
-  style: "currency",
-  currency: "COP",
-  maximumFractionDigits: 0,
-});
+const DEFAULT_LOCALE = "es-CO";
+const formatters = new Map<string, Intl.NumberFormat>();
 
-export const formatPrice = (price: number) => formatter.format(price);
+const formatterFor = (locale: string) => {
+  let formatter = formatters.get(locale);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency: "COP",
+      maximumFractionDigits: 0,
+    });
+    formatters.set(locale, formatter);
+  }
+  return formatter;
+};
 
-export const formatCents = (cents: number) => formatPrice(cents / 100);
+export const formatPrice = (price: number, locale = DEFAULT_LOCALE) =>
+  formatterFor(locale).format(price);
+
+export const formatCents = (cents: number, locale = DEFAULT_LOCALE) =>
+  formatPrice(cents / 100, locale);

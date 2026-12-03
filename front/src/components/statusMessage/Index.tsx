@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { useTranslation } from "../../i18n/useTranslation";
 import { Button } from "../button/Index";
 import "./statusMessage.css";
 
@@ -23,9 +24,10 @@ export const StatusMessage = ({
   isRetrying = false,
   showBackLink = false,
   backTo = "/",
-  backLabel = "Volver a los productos",
+  backLabel,
   children,
 }: IStatusMessageProps) => {
+  const { t } = useTranslation();
   return (
     <div className="status">
       <section
@@ -37,12 +39,12 @@ export const StatusMessage = ({
         {children}
         {onRetry && (
           <Button onClick={onRetry} disabled={isRetrying}>
-            {isRetrying ? "Reintentando..." : "Reintentar"}
+            {isRetrying ? t("common.retrying") : t("common.retry")}
           </Button>
         )}
         {showBackLink && (
           <Link className="status__link" to={backTo}>
-            {backLabel}
+            {backLabel ?? t("common.backToProducts")}
           </Link>
         )}
       </section>

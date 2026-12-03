@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { useTranslation } from "../../i18n/useTranslation";
 import { IconButton } from "../iconButton/Index";
 import "./modal.css";
 
@@ -17,6 +18,7 @@ export const Modal = ({
   isLocked = false,
   variant = "modal",
 }: IModalProps) => {
+  const { t } = useTranslation();
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -39,7 +41,7 @@ export const Modal = ({
         <h2 className="modal__title">{title}</h2>
         <IconButton
           className="modal__close"
-          label="Cerrar"
+          label={t("common.close")}
           onClick={onClose}
           disabled={isLocked}
         />

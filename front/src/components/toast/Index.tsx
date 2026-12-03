@@ -3,12 +3,14 @@ import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router";
 import type { RootState } from "../../redux/store";
 import { hideToast } from "../../redux/toastSlice";
+import { useTranslation } from "../../i18n/useTranslation";
 import { IconButton } from "../iconButton/Index";
 import "./toast.css";
 
 const VISIBLE_MS = 5000;
 
 export const Toast = () => {
+  const { t } = useTranslation();
   const dispatch = useDispatch();
   const toast = useSelector((state: RootState) => state.toast.current);
   const ref = useRef<HTMLDivElement>(null);
@@ -55,7 +57,7 @@ export const Toast = () => {
             </Link>
           )}
           <IconButton
-            label="Cerrar aviso"
+            label={t("common.closeNotice")}
             onClick={() => dispatch(hideToast(toast.id))}
           />
         </>

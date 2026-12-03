@@ -83,6 +83,18 @@ describe("store", () => {
     expect(savedProgress()).toBeNull();
   });
 
+  it("saves the theme and the language the customer chooses", () => {
+    const store = loadStore();
+
+    store.dispatch({ type: "preferences/setTheme", payload: "dark" });
+    store.dispatch({ type: "preferences/setLanguage", payload: "en" });
+
+    expect(JSON.parse(localStorage.getItem("preferences") ?? "null")).toEqual({
+      theme: "dark",
+      language: "en",
+    });
+  });
+
   it("saves the purchase history", () => {
     const store = loadStore();
 

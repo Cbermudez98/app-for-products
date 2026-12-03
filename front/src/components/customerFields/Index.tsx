@@ -5,23 +5,24 @@ import { DEPARTMENTS } from "../../utils/constants/departments";
 import { FormRow, FormSection } from "../formSection/Index";
 import { Input } from "../input/Index";
 import { Select } from "../select/Index";
-
-const NOT_BLANK = {
-  pattern: ".*\\S.*",
-  title: "Este campo no puede estar vacío",
-  required: true,
-};
+import { useTranslation } from "../../i18n/useTranslation";
 
 export const CustomerFields = () => {
+  const { t } = useTranslation();
+  const NOT_BLANK = {
+    pattern: ".*\\S.*",
+    title: t("customer.notBlank"),
+    required: true,
+  };
   const store = useStore<RootState>();
   const [customer] = useState(() => store.getState().customer);
 
   return (
-    <FormSection title="Tus datos">
+    <FormSection title={t("customer.section")}>
       <FormRow>
         <Input
           {...NOT_BLANK}
-          label="Nombre"
+          label={t("customer.firstName")}
           name="firstName"
           autoComplete="given-name"
           defaultValue={customer.firstName}
@@ -29,7 +30,7 @@ export const CustomerFields = () => {
         />
         <Input
           {...NOT_BLANK}
-          label="Apellido"
+          label={t("customer.lastName")}
           name="lastName"
           autoComplete="family-name"
           defaultValue={customer.lastName}
@@ -37,7 +38,7 @@ export const CustomerFields = () => {
         />
       </FormRow>
       <Input
-        label="Correo electrónico"
+        label={t("customer.email")}
         name="email"
         type="email"
         autoComplete="email"
@@ -46,20 +47,20 @@ export const CustomerFields = () => {
         required
       />
       <Input
-        label="Teléfono"
+        label={t("customer.phone")}
         name="phone"
         type="tel"
         autoComplete="tel-national"
         defaultValue={customer.phone}
         pattern="[0-9]{10}"
-        title="10 dígitos, sin espacios ni indicativo"
+        title={t("customer.phoneTitle")}
         placeholder="3001234567"
         maxLength={10}
         required
       />
       <Input
         {...NOT_BLANK}
-        label="Dirección"
+        label={t("customer.address")}
         name="address"
         autoComplete="street-address"
         defaultValue={customer.address}
@@ -67,17 +68,17 @@ export const CustomerFields = () => {
       />
       <FormRow>
         <Select
-          label="Departamento"
+          label={t("customer.department")}
           name="department"
           autoComplete="address-level1"
           defaultValue={customer.department}
           options={DEPARTMENTS}
-          placeholder="Selecciona"
+          placeholder={t("customer.select")}
           required
         />
         <Input
           {...NOT_BLANK}
-          label="Ciudad"
+          label={t("customer.city")}
           name="city"
           autoComplete="address-level2"
           defaultValue={customer.city}

@@ -11,6 +11,11 @@ Object.defineProperty(window, "matchMedia", {
   }),
 });
 
+Object.defineProperty(navigator, "languages", {
+  configurable: true,
+  get: () => ["es-CO", "es"],
+});
+
 HTMLDialogElement.prototype.showModal = function showModal() {
   this.setAttribute("open", "");
 };
