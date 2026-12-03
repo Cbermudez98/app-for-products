@@ -1,0 +1,72 @@
+.delivery-tracking {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.delivery-tracking__steps {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.delivery-tracking__step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 12px 24px;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.delivery-tracking__step::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 0;
+  width: 10px;
+  height: 10px;
+  background-color: var(--color-surface);
+  border: 2px solid var(--color-border);
+  border-radius: 50%;
+}
+
+.delivery-tracking__step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 18px;
+  bottom: 0;
+  left: 6px;
+  width: 2px;
+  background-color: var(--color-border);
+}
+
+.delivery-tracking__step--done::before,
+.delivery-tracking__step--done::after,
+.delivery-tracking__step--current::before {
+  background-color: var(--color-success);
+  border-color: var(--color-success);
+}
+
+.delivery-tracking__step--current {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.delivery-tracking__time {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.delivery-tracking__carrier {
+  margin: 0;
+  padding: 8px 12px;
+  background-color: var(--color-background);
+  border-radius: 6px;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}

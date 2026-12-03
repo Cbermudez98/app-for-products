@@ -87,6 +87,11 @@ describe("TransactionResult", () => {
     answer({ data: transaction });
     renderPage();
 
+    wait(60000);
+    expect(
+      screen.queryByText("Tu pago sigue en proceso"),
+    ).not.toBeInTheDocument();
+
     wait(30000);
 
     expect(screen.getByRole("status")).toHaveTextContent(
