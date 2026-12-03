@@ -3,6 +3,11 @@ output "front_url" {
   value       = "https://${module.front.domain_name}"
 }
 
+output "api_code_docs_url" {
+  description = "Compodoc documentation of the API code."
+  value       = "https://${module.front.domain_name}/${module.front.docs_path}/"
+}
+
 output "front_bucket" {
   description = "Bucket that receives the front build."
   value       = module.front.bucket_name

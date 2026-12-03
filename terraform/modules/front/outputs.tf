@@ -12,3 +12,8 @@ output "domain_name" {
   description = "CloudFront domain of the front."
   value       = aws_cloudfront_distribution.site.domain_name
 }
+
+output "docs_path" {
+  description = "Path where the API code documentation is published."
+  value       = var.docs_path
+}
