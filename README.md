@@ -9,8 +9,12 @@ An online store where a customer picks a product, enters their delivery details 
 | Store | https://d3q5paggiv7umf.cloudfront.net |
 | API | https://a03pfvtuuk.execute-api.us-east-1.amazonaws.com/prod/api/v1 |
 | API docs (Swagger) | https://a03pfvtuuk.execute-api.us-east-1.amazonaws.com/prod/api/docs |
+| API code docs (Compodoc) | https://d3q5paggiv7umf.cloudfront.net/docs/ |
 
 Use the gateway sandbox test cards to pay. No real money is charged.
+
+> [!NOTE]
+> The Compodoc site is published only to make the review of this technical test easier: it lets you browse the modules, controllers, providers and entities of the API without cloning the repository. Exposing the internal documentation of a service is not a good practice in a real product. This AWS deployment, including the documentation, will be removed some time after the technical test ends.
 
 ## Repository layout
 
@@ -18,6 +22,7 @@ Use the gateway sandbox test cards to pay. No real money is charged.
 api/         NestJS API (hexagonal architecture, TypeORM, Postgres)
 front/       React + Vite SPA (Redux Toolkit, RTK Query, React Router)
 terraform/   Infrastructure as code: one module for the API, one for the front
+postman/     Integration tests that run against the deployed API
 .github/     CI (tests, coverage, audit, secret scan, SonarQube) and deploy workflows
 ```
 
@@ -147,6 +152,7 @@ modules/<module>/
 
 - **Dependencies point inwards.** Use cases receive their ports through Nest injection tokens, so the database or the payment gateway can be swapped without touching the business rules.
 - **Shared code:** `core` holds configuration, the database, Secrets Manager, and the global pipe, filter and interceptor. `shared` holds the base domain errors.
+- **Code documentation:** [Compodoc](https://compodoc.app) generates it from the source, with the module graph, the controllers and routes, the providers and the entities. It is [published with the store](https://d3q5paggiv7umf.cloudfront.net/docs/) for the review, or run `npm run docs:serve` in `api/` and open http://localhost:8080.
 
 ### Railway Oriented Programming
 
@@ -177,6 +183,30 @@ cd front && npm run test:cov
 ```
 
 The CI fails a pull request if the coverage of either project drops below 85%.
+
+### Integration tests
+
+The [Postman collection](postman/store-api.postman_collection.json) tests the deployed API end to end: API Gateway, Lambda, the database and the payment gateway sandbox, all connected. It runs automatically after every deploy.
+
+It covers:
+
+- **Health and hardening:** the API is up, it sends the security headers, and CORS allows the store and rejects other origins.
+- **Products:** the list and the detail, with their shape and available units, plus a missing product and an invalid id.
+- **Payments:** the acceptance contracts and the public key that encrypts the card.
+- **Transactions:**
+  - The fees.
+  - Validation of the payment request: an empty body, an invalid phone and unknown fields.
+  - The status, buyer and delivery of a purchase, and their missing variants.
+- **Every error:** it follows RFC 9457, and every response arrives within the time limit.
+
+```bash
+npx newman run postman/store-api.postman_collection.json -e postman/production.postman_environment.json
+```
+
+The collection never writes to the database by accident:
+
+- **Payment requests** are skipped unless a fresh `cardToken` from the gateway sandbox is set.
+- **The read requests of a purchase** are skipped unless `transactionId` is set.
 
 ## Security
 
@@ -219,6 +249,7 @@ Everything is created with Terraform. The state lives in an encrypted, versioned
 - **`terraform/modules/front`:**
   - A private S3 bucket, readable only by CloudFront through Origin Access Control.
   - A CloudFront distribution with HTTP/2 and HTTP/3, compression, SPA routing and the security headers policy.
+  - A `/docs/*` behavior for the Compodoc site, with its own security headers (Compodoc needs inline scripts and styles) and a CloudFront Function that serves `index.html` for folder URLs.
 - **`terraform/modules/api`:**
   - A Lambda function (arm64, Node.js 24).
   - An API Gateway REST API in proxy mode (`ANY /` and `ANY /{proxy+}`), with throttling.
@@ -230,11 +261,12 @@ The API is bundled for Lambda with esbuild into a single file (`npm run build:la
 
 Every push to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml):
 
-1. Bundle the API for Lambda.
+1. Bundle the API for Lambda and generate its Compodoc documentation.
 2. `terraform apply`.
-3. Build the front with the API URL taken from the Terraform outputs.
-4. Upload it to S3. Hashed assets are cached for a year and `index.html` is never cached.
+3. Build the front with the API URL taken from the Terraform outputs, and add the Compodoc site under `/docs/`.
+4. Upload both to S3. Hashed assets are cached for a year and `index.html` is never cached.
 5. Invalidate CloudFront.
+6. Run the [integration tests](#integration-tests) against the deployed API with newman. The JUnit report is kept as a workflow artifact.
 
 The workflow needs these repository secrets:
 
