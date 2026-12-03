@@ -23,7 +23,7 @@ describe('PaymentGatewayService', () => {
 
   beforeEach(() => {
     paymentClient = { request: jest.fn(), sign: jest.fn() };
-    paymentClient.sign.mockReturnValue('signature');
+    paymentClient.sign.mockReturnValue(okAsync('signature'));
     service = new PaymentGatewayService(paymentClient);
   });
 

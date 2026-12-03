@@ -4,5 +4,5 @@ import { IPaymentRequest, ISignature } from '../entity/payment-client.entity';
 
 export interface IPaymentClientPort {
   request<T>(request: IPaymentRequest): ResultAsync<T, DomainError>;
-  sign(data: ISignature): string;
+  sign(data: ISignature): ResultAsync<string, DomainError>;
 }

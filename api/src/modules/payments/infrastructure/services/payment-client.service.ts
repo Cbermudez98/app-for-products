@@ -19,12 +19,8 @@ import { IPaymentClientPort } from '@modules/payments/domain/port/payment-client
 import { DomainError } from '@modules/shared/domain/errors/domain.error';
 import { HttpError } from '@modules/shared/domain/errors/http.error';
 import { type IHttpPort } from '@modules/shared/domain/port/http.port';
-
-type PaymentEnvKey =
-  | 'PAYMENT_API_URL'
-  | 'PAYMENT_PUBLIC_KEY'
-  | 'PAYMENT_PRIVATE_KEY'
-  | 'PAYMENT_INTEGRITY_SECRET';
+import { IPaymentCredentials } from '../interfaces/payment-credentials';
+import { PaymentCredentialsService } from './payment-credentials.service';
 
 @Injectable()
 export class PaymentClientService implements IPaymentClientPort {
@@ -34,6 +30,7 @@ export class PaymentClientService implements IPaymentClientPort {
     @Inject(CONSTANTS.HTTP_PORT)
     private readonly http: IHttpPort,
     private readonly configService: ConfigService<IEnv, true>,
+    private readonly credentials: PaymentCredentialsService,
   ) {}
 
   request<T>({
@@ -42,37 +39,51 @@ export class PaymentClientService implements IPaymentClientPort {
     method,
     body,
   }: IPaymentRequest): ResultAsync<T, DomainError> {
-    return this.http
-      .request<{ data: T }>({
-        url: `${this.env('PAYMENT_API_URL')}${path}`,
-        method,
-        headers: this.authHeaders(auth),
-        body,
-      })
-      .map((response) => response.data)
-      .mapErr((error) => {
-        this.logger.error(
-          `${path}: ${error.status ?? error.message} ${error.body}`,
-        );
-        return this.toDomainError(error);
-      });
+    const apiUrl = this.configService.get('PAYMENT_API_URL', { infer: true });
+    return this.credentials.get().andThen((credentials) =>
+      this.http
+        .request<{ data: T }>({
+          url: `${apiUrl}${path}`,
+          method,
+          headers: this.authHeaders(auth, credentials),
+          body,
+        })
+        .map((response) => response.data)
+        .mapErr((error) => {
+          this.logger.error(
+            `${path}: ${error.status ?? error.message} ${error.body}`,
+          );
+          if (error.status === 401) this.credentials.invalidate();
+          return this.toDomainError(error);
+        }),
+    );
   }
 
-  sign({ reference, amountInCents, currency }: ISignature): string {
-    const secret = this.env('PAYMENT_INTEGRITY_SECRET');
-    return createHash('sha256')
-      .update(`${reference}${amountInCents}${currency}${secret}`)
-      .digest('hex');
+  sign({
+    reference,
+    amountInCents,
+    currency,
+  }: ISignature): ResultAsync<string, DomainError> {
+    return this.credentials
+      .get()
+      .map(({ integritySecret }) =>
+        createHash('sha256')
+          .update(`${reference}${amountInCents}${currency}${integritySecret}`)
+          .digest('hex'),
+      );
   }
 
-  private authHeaders(auth: PaymentAuth): Record<string, string> {
+  private authHeaders(
+    auth: PaymentAuth,
+    { publicKey, privateKey }: IPaymentCredentials,
+  ): Record<string, string> {
     switch (auth) {
       case 'merchant':
-        return { 'x-merchant-public-key': this.env('PAYMENT_PUBLIC_KEY') };
+        return { 'x-merchant-public-key': publicKey };
       case 'public':
-        return { Authorization: `Bearer ${this.env('PAYMENT_PUBLIC_KEY')}` };
+        return { Authorization: `Bearer ${publicKey}` };
       case 'private':
-        return { Authorization: `Bearer ${this.env('PAYMENT_PRIVATE_KEY')}` };
+        return { Authorization: `Bearer ${privateKey}` };
     }
   }
 
@@ -83,9 +94,5 @@ export class PaymentClientService implements IPaymentClientPort {
     if (status === 404) return new PaymentNotFoundError();
     if (status === 400 || status === 422) return new PaymentRejectedError();
     return new PaymentGatewayRefusedError();
-  }
-
-  private env(key: PaymentEnvKey): string {
-    return this.configService.get(key, { infer: true });
   }
 }

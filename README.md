@@ -77,6 +77,7 @@ sequenceDiagram
     participant F as Front
     participant G as Payment gateway
     participant A as API
+    participant S as Secrets Manager
     participant D as Postgres
     participant Q as SQS
 
@@ -85,7 +86,10 @@ sequenceDiagram
     G-->>F: Card token
     F->>A: POST /transactions (card token)
     A->>D: Customer, delivery and PENDING transaction (holds one unit)
-    A->>G: Charge the total
+    opt Keys older than 5 minutes
+        A->>S: Gateway keys
+    end
+    A->>G: Charge the total, signed with the integrity secret
     A-->>F: Transaction PENDING
     loop Every minute, for up to 5 minutes
         A->>G: Scheduler asks for the payment status
@@ -328,8 +332,8 @@ The collection never writes to the database by accident:
 - **Card data:** the card never reaches the API.
 - **Customer data:** the API masks the customer's email and phone in its responses.
 - **Secrets:**
-  - The database credentials live in AWS Secrets Manager. The Lambda can read only that secret.
-  - The gateway keys are deployment secrets in GitHub.
+  - The database credentials and the gateway keys live in AWS Secrets Manager, never in the Lambda environment. The Lambda can read only those two secrets.
+  - The API keeps the gateway keys for 5 minutes and reads them again sooner when the gateway refuses them, so a key rotation in Secrets Manager needs no deploy.
   - Nothing sensitive is committed. Gitleaks scans the whole history on every pull request.
 - **Dependencies:** `npm audit` fails the CI on critical vulnerabilities.
 
@@ -348,7 +352,7 @@ Everything is created with Terraform. The state lives in an encrypted, versioned
 - **`terraform/modules/api`:**
   - A Lambda function (arm64, Node.js 24).
   - An API Gateway REST API in proxy mode (`ANY /` and `ANY /{proxy+}`), with throttling.
-  - The database secret, the IAM role and the log group.
+  - The database and payment gateway secrets, the IAM role and the log group.
   - The shipments SQS queue with its dead-letter queue, the event source mapping (batch of 5, partial batch failures, at most 2 concurrent invocations) and the EventBridge schedule of the background jobs.
 
 The API is bundled for Lambda with esbuild into a single file (`npm run build:lambda`), which keeps the package around 17 MB.
@@ -392,7 +396,9 @@ The workflow needs these repository secrets:
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Terraform and the S3 upload |
 | `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`, `DB_NAME` | Database secret |
 | `PAYMENT_API_URL`, `PAYMENT_PUBLIC_KEY` | API and front build |
-| `PAYMENT_PRIVATE_KEY`, `PAYMENT_INTEGRITY_SECRET` | API only |
+| `PAYMENT_PUBLIC_KEY`, `PAYMENT_PRIVATE_KEY`, `PAYMENT_INTEGRITY_SECRET` | First value of the payment secret |
+
+The payment secret takes its value from GitHub only when it is created. After that, rotate the keys in Secrets Manager (`app-for-products-prod/payment`): Terraform keeps the new value and the API picks it up within 5 minutes. The front build still reads `PAYMENT_PUBLIC_KEY` from GitHub, so update it there too when the public key changes.
 | `SONAR_TOKEN` | SonarQube Cloud analysis in the CI |
 
 ## Running locally
@@ -406,9 +412,9 @@ Requirements:
 
 ```bash
 cd api
-cp .env.example .env                        # gateway sandbox keys and fees
-cp .env.localstack.example .env.localstack  # Postgres connection
-docker compose up -d --wait                 # LocalStack with the database secret
+cp .env.example .env                        # gateway URL, secret names and fees
+cp .env.localstack.example .env.localstack  # Postgres connection and gateway sandbox keys
+docker compose up -d --wait                 # LocalStack with the database and payment secrets
 npm ci
 npm run migration:run
 npm run seed:products

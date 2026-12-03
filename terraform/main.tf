@@ -24,13 +24,13 @@ module "api" {
 
   environment_variables = {
     PAYMENT_API_URL       = var.payment_api_url
-    PAYMENT_PUBLIC_KEY    = var.payment_public_key
     BASE_FEE_IN_CENTS     = tostring(var.base_fee_in_cents)
     DELIVERY_FEE_IN_CENTS = tostring(var.delivery_fee_in_cents)
   }
-  sensitive_environment_variables = {
-    PAYMENT_PRIVATE_KEY      = var.payment_private_key
-    PAYMENT_INTEGRITY_SECRET = var.payment_integrity_secret
+  payment_credentials = {
+    publicKey       = var.payment_public_key
+    privateKey      = var.payment_private_key
+    integritySecret = var.payment_integrity_secret
   }
 
   throttling_rate_limit  = var.api_throttling_rate_limit

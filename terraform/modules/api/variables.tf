@@ -61,11 +61,14 @@ variable "environment_variables" {
   default     = {}
 }
 
-variable "sensitive_environment_variables" {
-  description = "Secret settings passed to the function."
-  type        = map(string)
-  default     = {}
-  sensitive   = true
+variable "payment_credentials" {
+  description = "First value of the payment gateway secret. Later rotations are made in Secrets Manager and Terraform keeps them."
+  type = object({
+    publicKey       = string
+    privateKey      = string
+    integritySecret = string
+  })
+  sensitive = true
 }
 
 variable "stage_name" {
