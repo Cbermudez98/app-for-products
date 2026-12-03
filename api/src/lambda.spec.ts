@@ -30,9 +30,13 @@ describe('lambda handler', () => {
     jest.clearAllMocks();
   });
 
+  it('exposes the async signature that Node.js 24 requires', () => {
+    expect(handler).toHaveLength(2);
+  });
+
   it('boots the app once and reuses it on the next requests', async () => {
-    const first = await handler({ path: '/health' }, context, jest.fn());
-    await handler({ path: '/products' }, context, jest.fn());
+    const first = await handler({ path: '/health' }, context);
+    await handler({ path: '/products' }, context);
 
     expect(first).toEqual({ statusCode: 200 });
     expect(create).toHaveBeenCalledTimes(1);
