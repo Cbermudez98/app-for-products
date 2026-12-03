@@ -13,6 +13,7 @@ An online store where a customer picks a product, enters their delivery details 
 | [API](#api) | The endpoints |
 | [Data model](#data-model) | Tables, statuses and amounts |
 | [Architecture](#architecture) | [Hexagonal API](#api-hexagonal), [Railway Oriented Programming](#railway-oriented-programming) and the [front](#front) |
+| [Background jobs and shipping](#background-jobs-and-shipping) | Payment validation and the simulated carrier, in the same Lambda |
 | [Tests and coverage](#tests-and-coverage) | Unit test coverage and the [integration tests](#integration-tests) |
 | [Security](#security) | Headers, CORS, rate limit, validation and secrets |
 | [Infrastructure](#infrastructure) | The AWS stack and the Terraform modules |
@@ -41,6 +42,7 @@ The technical test asked only for the app deployed to a cloud provider. On top o
 - **[CI](#continuous-integration) on every pull request:** tests with a minimum coverage, `npm audit`, Gitleaks and the SonarQube Cloud quality gate. A ruleset blocks the merge to `main` unless every check passes.
 - **[Continuous deployment](#deployment) on every merge to `main`:** Terraform, the Lambda bundle, the S3 upload and the CloudFront invalidation, with no manual step.
 - **Infrastructure as code:** the whole AWS stack is written in [Terraform](#infrastructure) modules, with a remote, encrypted state.
+- **[Event-driven shipping](#background-jobs-and-shipping):** an EventBridge schedule validates every payment and starts the shipment of the approved ones, and a simulated carrier moves them through SQS, both handled by the same Lambda as the API.
 - **[Integration tests](#integration-tests) after each deploy:** a Postman collection run with newman against the deployed API.
 - **Published documentation:** [Swagger](https://a03pfvtuuk.execute-api.us-east-1.amazonaws.com/prod/api/docs) for the API contract and [Compodoc](https://d3q5paggiv7umf.cloudfront.net/docs/) for the code.
 - **[Security hardening](#security):** security headers, CORS, rate limiting, secrets in AWS Secrets Manager and input validation.
@@ -62,8 +64,9 @@ postman/     Integration tests that run against the deployed API
 3. **Card tokenization.** The browser encrypts the card and sends it straight to the gateway, which returns a token. The card number never reaches our API.
 4. **Summary.** A backdrop shows the product amount, the base fee, the delivery fee and the total.
 5. **Payment.** The front sends the token to `POST /transactions`. The API stores a `PENDING` transaction, reserves one unit and charges the card.
-6. **Result.** The front follows the transaction until it leaves `PENDING`. When the payment is approved, the API discounts the stock and assigns the delivery. When it is declined, the unit goes back to the available stock.
-7. **My purchases.** Every purchase made on the device is listed, with its status, delivery and buyer.
+6. **Result.** Every minute a scheduled job asks the gateway for the result. When the payment is approved, the API discounts the stock, assigns the delivery and starts the shipment. When it is declined, or the gateway gives no result in 5 minutes, the unit goes back to the available stock. The front follows the transaction until it leaves `PENDING`.
+7. **Shipping.** A simulated carrier picks up the package, takes it on the road and delivers it, one step every minute. The purchase shows the tracking history, the carrier, the driver and the estimated date.
+8. **My purchases.** Every purchase made on the device is listed, with its status, delivery tracking and buyer.
 
 If the browser is closed in the middle of a payment, the front restores it from `localStorage` and keeps following it. It saves the customer form and the transaction id, never card data, and the saved progress expires after 30 minutes.
 
@@ -81,13 +84,15 @@ sequenceDiagram
     F->>A: POST /transactions (card token)
     A->>D: Transaction PENDING + reserved unit
     A->>G: Charge the total
-    G-->>A: Payment status
-    A->>D: APPROVED: stock - 1, delivery ASSIGNED
-    A-->>F: Transaction
+    A-->>F: Transaction PENDING
+    loop Every minute, for up to 5 minutes
+        A->>G: Scheduler asks for the payment status
+    end
+    A->>D: APPROVED: stock - 1, delivery ASSIGNED, shipment started
     loop Until it is not PENDING
         F->>A: GET /transactions/:id
     end
-    F-->>C: Result and delivery
+    F-->>C: Result and delivery tracking
 ```
 
 ## API
@@ -105,7 +110,7 @@ Base path: `/api/v1`. Errors follow [RFC 9457](https://www.rfc-editor.org/rfc/rf
 | POST | `/transactions` | Pay a product with a tokenized card |
 | GET | `/transactions/:id` | Get the status of a transaction |
 | GET | `/transactions/:id/customer` | Get the buyer of a transaction, with masked email and phone |
-| GET | `/transactions/:id/delivery` | Get the delivery of a transaction |
+| GET | `/transactions/:id/delivery` | Get the delivery of a transaction, with its carrier and tracking history |
 
 The full contract, with request and response schemas, is in [Swagger](https://a03pfvtuuk.execute-api.us-east-1.amazonaws.com/prod/api/docs).
 
@@ -119,6 +124,7 @@ erDiagram
     CUSTOMERS ||--o{ TRANSACTIONS : places
     TRANSACTIONS ||--|| DELIVERIES : has
     PRODUCTS ||--o{ DELIVERIES : ships
+    DELIVERIES ||--|{ DELIVERY_EVENTS : records
 
     PRODUCTS {
         uuid uuid PK
@@ -156,11 +162,23 @@ erDiagram
         varchar department
         varchar city
         varchar status
+        varchar carrier_company
+        varchar tracking_number
+        varchar driver_name
+        varchar vehicle_plate
+        timestamptz estimated_delivery_at
+        timestamptz updated_at
+    }
+    DELIVERY_EVENTS {
+        uuid uuid PK
+        uuid delivery_uuid FK
+        varchar status
+        timestamptz occurred_at
     }
 ```
 
 - **Transaction status:** `PENDING`, `APPROVED`, `DECLINED`, `VOIDED`, `ERROR`.
-- **Delivery status:** `PENDING`, `ASSIGNED`, `CANCELLED`, `OUT_OF_STOCK`.
+- **Delivery status:** `PENDING`, `ASSIGNED`, `PICKED_UP`, `IN_TRANSIT`, `DELIVERED`, `FAILED`, `CANCELLED`, `OUT_OF_STOCK`. Every change is stored in `delivery_events`, which is the tracking history.
 - **Money:** amounts are stored in cents as `bigint`, so there are no rounding errors.
 - **Constraints:** `price` and `stock` can't be negative, enforced by check constraints.
 - **Available units:** a product's stock minus the units reserved by `PENDING` transactions.
@@ -197,12 +215,46 @@ The domain and application layers never throw. Every port and use case returns a
 - **Payment progress:** kept in `localStorage`, so a reload or a closed tab doesn't lose a payment in progress.
 - **Mobile first:** designed for an iPhone SE (375 px) and up. Product images are lazy loaded with fixed dimensions to avoid layout shifts.
 
+## Background jobs and shipping
+
+The API, the payment validation and the simulated carrier run in **the same Lambda function**. The handler looks at the event it receives and routes it:
+
+```mermaid
+flowchart LR
+    AGW[API Gateway] -->|HTTP request| L
+    EB[EventBridge<br/>every minute] -->|Scheduled Event| L
+    Q[SQS shipments<br/>delayed messages] -->|batch of steps| L
+    L{Lambda handler} --> HTTP[Nest HTTP app]
+    L --> JOBS[Scheduled jobs]
+    L --> CONSUMER[Shipment consumer]
+    JOBS -->|approved payment| Q
+    CONSUMER -->|next step| Q
+    Q -->|3 failed attempts| DLQ[(Dead-letter queue)]
+```
+
+The API never waits for the gateway in the background and has no timers: **the scheduler is the only place that decides the result of a payment and starts a shipment.**
+
+1. **Payment.** `POST /transactions` charges the card and leaves the transaction `PENDING`, even if the gateway already answered. A rejected request ends in `ERROR` right away.
+2. **Validation.** Every minute EventBridge runs `TransactionSyncService`, which asks the gateway for each `PENDING` payment:
+   - **Approved:** the transaction becomes `APPROVED`, one unit leaves the stock, the delivery becomes `ASSIGNED` and the first shipping step is sent to SQS.
+   - **Declined, voided or failed:** the transaction is closed and its reserved unit is available again.
+   - **No result after 5 minutes:** the sandbox can take very long, so the transaction ends in `ERROR` and its unit is available again. It is not checked again.
+3. **Shipping.** Each SQS message moves the delivery one step (`ASSIGNED` → `PICKED_UP` → `IN_TRANSIT` → `DELIVERED`, one minute apart) and sends the next one. On pick-up, [faker](https://fakerjs.dev) assigns a carrier, a tracking number, a driver, a plate and an estimated date.
+4. **Stalled shipments.** The whole trip takes about 3 minutes. If a delivery doesn't move for 5 minutes, `StalledShipmentsJob` marks it `FAILED` and gives its unit back to the stock. The transaction stays `APPROVED`, because the gateway did charge the card, and the front tells the customer the money will be refunded.
+
+Other details:
+
+- **At-least-once delivery.** SQS may deliver a message twice, so every step is an idempotent conditional update (`... WHERE status = :from`): a repeated message, or a late one for a failed delivery, changes nothing. The consumer reports partial batch failures, so one bad message doesn't retry the whole batch, and a message that fails 3 times goes to the dead-letter queue.
+- **Same code everywhere.** The jobs and the consumer call the same use cases as the API. Locally, `npm run start:scheduler` plays the role of EventBridge: it runs the same jobs every minute, and an in-memory queue replaces SQS when `SHIPMENT_QUEUE_URL` is empty.
+
+**Why one function and not three.** One bundle, one deploy, one log group and one IAM role, and the jobs reuse the warm instances of the API. The trade-off is that they share the function's concurrency and timeout. SQS is capped with `maximum_concurrency = 2`, so a burst of shipments can never take the capacity of the API. In a bigger product I would deploy the same bundle as a second function for the background work, to scale and secure it separately.
+
 ## Tests and coverage
 
 | Project | Tests | Statements | Branches | Functions | Lines |
 |---|---|---|---|---|---|
-| API | 156 | 99.57% | 90.57% | 98.26% | 99.68% |
-| Front | 163 | 99.69% | 96.19% | 100% | 100% |
+| API | 188 | 99.65% | 91.76% | 98.57% | 99.74% |
+| Front | 174 | 99.71% | 96.46% | 100% | 100% |
 
 Specs live next to the code they test (`*.spec.ts` / `*.spec.tsx`).
 
@@ -268,6 +320,8 @@ flowchart LR
     CF -->|OAC| S3[(S3 bucket<br/>private)]
     U -->|HTTPS| AGW[API Gateway REST<br/>proxy + throttling]
     AGW --> L[Lambda<br/>Node.js 24]
+    EB[EventBridge<br/>rate 1 minute] --> L
+    L <-->|shipment steps| Q[SQS + DLQ]
     L --> SM[Secrets Manager]
     L --> PG[(Postgres)]
     L --> GW[Payment gateway<br/>sandbox]
@@ -283,6 +337,7 @@ Everything is created with Terraform. The state lives in an encrypted, versioned
   - A Lambda function (arm64, Node.js 24).
   - An API Gateway REST API in proxy mode (`ANY /` and `ANY /{proxy+}`), with throttling.
   - The database secret, the IAM role and the log group.
+  - The shipments SQS queue with its dead-letter queue, the event source mapping (batch of 5, partial batch failures, at most 2 concurrent invocations) and the EventBridge schedule of the background jobs.
 
 The API is bundled for Lambda with esbuild into a single file (`npm run build:lambda`), which keeps the package around 17 MB.
 
@@ -316,11 +371,14 @@ The `main` branch has a ruleset that requires the `ci` check, so nothing is merg
 Every push to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml):
 
 1. Bundle the API for Lambda and generate its Compodoc documentation.
-2. `terraform apply`.
-3. Build the front with the API URL taken from the Terraform outputs, and add the Compodoc site under `/docs/`.
-4. Upload both to S3. Hashed assets are cached for a year and `index.html` is never cached.
-5. Invalidate CloudFront.
-6. Run the [integration tests](#integration-tests) against the deployed API with newman. The JUnit report is kept as a workflow artifact.
+2. Run the database migrations, before the new code goes live.
+3. `terraform apply`.
+4. Build the front with the API URL taken from the Terraform outputs, and add the Compodoc site under `/docs/`.
+5. Upload both to S3. Hashed assets are cached for a year and `index.html` is never cached.
+6. Invalidate CloudFront.
+7. Run the [integration tests](#integration-tests) against the deployed API with newman. The JUnit report is kept as a workflow artifact.
+
+The migrations run before `terraform apply`, so the new Lambda never meets an old schema. That only works if every migration is backward compatible, because the old code keeps serving requests for a moment against the new schema: new columns are nullable or have a default, and a column is dropped only in a later release.
 
 The workflow needs these repository secrets:
 
@@ -350,6 +408,7 @@ npm ci
 npm run migration:run
 npm run seed:products
 npm run start:dev
+npm run start:scheduler                     # in another terminal: payments and shipping
 ```
 
 The API runs on http://localhost:3000/api/v1, with Swagger on http://localhost:3000/api/docs.
@@ -367,4 +426,8 @@ The store runs on http://localhost:5173.
 
 ## Known limitations
 
-- **Pending payments in Lambda:** the API checks pending payments with an in-process timer. Lambda freezes between requests, so the timer only runs while the function is warm. A payment that stays `PENDING` gets updated the next time the front asks for it. The planned fix is a second Lambda, triggered every minute by EventBridge, that runs the same sync use case.
+- **Simulated carrier:** the shipping steps and the carrier data are fake. A real integration would replace `FakerCarrierService` and receive the carrier updates through a webhook, keeping the same use cases.
+- **Payment timeout:** a payment with no result after 5 minutes ends in `ERROR`. If the sandbox approves it later, the card stays charged without an order and needs a manual refund.
+- **Failed shipments:** a delivery marked `FAILED` keeps the payment `APPROVED`. The refund is not automated.
+- **Local queue:** without SQS, the in-memory queue loses its pending steps when the scheduler restarts, and those deliveries end in `FAILED` after 5 minutes.
+- **Shared concurrency:** the background jobs share the Lambda with the API. See [why one function](#background-jobs-and-shipping).
