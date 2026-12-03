@@ -16,7 +16,7 @@ import {
 const POLLING_MS = 3000;
 const REDIRECT_MS = 8000;
 const NOT_FOUND_MS = 15000;
-const SLOW_MS = 30000;
+const SLOW_MS = 90000;
 
 export const TransactionResult = () => {
   const { uuid } = useParams();

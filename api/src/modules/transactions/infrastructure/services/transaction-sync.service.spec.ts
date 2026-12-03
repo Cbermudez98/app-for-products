@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import { errAsync, ok, okAsync, ResultAsync } from 'neverthrow';
+import { errAsync, okAsync } from 'neverthrow';
 import { IUseCasePort } from '@modules/core/application/ports/user-case.port';
 import { PaymentResultUnknownError } from '@modules/payments/domain/errors/payment.errors';
 import { UnexpectedError } from '@modules/shared/domain/errors/unexpected.error';
@@ -26,7 +26,6 @@ describe('TransactionSyncService', () => {
   let service: TransactionSyncService;
 
   beforeEach(() => {
-    jest.useFakeTimers();
     transactionPort = {
       create: jest.fn(),
       findById: jest.fn(),
@@ -39,41 +38,28 @@ describe('TransactionSyncService', () => {
       okAsync([pendingTransaction, { ...pendingTransaction, uuid: 'tx-2' }]),
     );
     syncTransaction.execute.mockReturnValue(okAsync(pendingTransaction));
-    service = new TransactionSyncService(transactionPort, syncTransaction);
     jest.spyOn(Logger.prototype, 'error').mockImplementation();
     jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    service = new TransactionSyncService(transactionPort, syncTransaction);
   });
 
   afterEach(() => {
-    service.onModuleDestroy();
-    jest.useRealTimers();
     jest.restoreAllMocks();
   });
 
-  it('syncs every pending transaction every 30 seconds', async () => {
-    service.onModuleInit();
-
-    await jest.advanceTimersByTimeAsync(30_000);
+  it('validates every pending payment with the gateway', async () => {
+    await service.run();
 
     expect(syncTransaction.execute).toHaveBeenCalledTimes(2);
     expect(syncTransaction.execute).toHaveBeenCalledWith(pendingTransaction);
   });
 
-  it('does nothing before the first interval', async () => {
-    service.onModuleInit();
-
-    await jest.advanceTimersByTimeAsync(29_000);
-
-    expect(transactionPort.findPending).not.toHaveBeenCalled();
-  });
-
-  it('keeps syncing the rest when one transaction fails', async () => {
+  it('keeps validating the rest when one payment fails', async () => {
     syncTransaction.execute
       .mockReturnValueOnce(errAsync(new PaymentResultUnknownError()))
       .mockReturnValueOnce(okAsync(pendingTransaction));
-    service.onModuleInit();
 
-    await jest.advanceTimersByTimeAsync(30_000);
+    await service.run();
 
     expect(syncTransaction.execute).toHaveBeenCalledTimes(2);
     expect(Logger.prototype.warn).toHaveBeenCalledWith(
@@ -81,41 +67,14 @@ describe('TransactionSyncService', () => {
     );
   });
 
-  it('logs when the pending transactions cannot be read', async () => {
+  it('logs when the pending payments cannot be read', async () => {
     transactionPort.findPending.mockReturnValue(
       errAsync(new UnexpectedError(new Error('db down'))),
     );
-    service.onModuleInit();
 
-    await jest.advanceTimersByTimeAsync(30_000);
+    await service.run();
 
     expect(syncTransaction.execute).not.toHaveBeenCalled();
     expect(Logger.prototype.error).toHaveBeenCalled();
-  });
-
-  it('does not start a new round while the previous one is running', async () => {
-    let finishRound: () => void = () => undefined;
-    transactionPort.findPending.mockReturnValue(
-      new ResultAsync(
-        new Promise((resolve) => {
-          finishRound = () => resolve(ok([pendingTransaction]));
-        }),
-      ),
-    );
-    service.onModuleInit();
-
-    await jest.advanceTimersByTimeAsync(60_000);
-
-    expect(transactionPort.findPending).toHaveBeenCalledTimes(1);
-    finishRound();
-  });
-
-  it('stops syncing when the module is destroyed', async () => {
-    service.onModuleInit();
-    service.onModuleDestroy();
-
-    await jest.advanceTimersByTimeAsync(60_000);
-
-    expect(transactionPort.findPending).not.toHaveBeenCalled();
   });
 });

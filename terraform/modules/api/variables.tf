@@ -83,3 +83,38 @@ variable "throttling_burst_limit" {
   description = "Request burst allowed by API Gateway."
   type        = number
 }
+
+variable "shipment_step_delay_seconds" {
+  description = "Seconds between two steps of the simulated carrier. A shipment that does not move for 5 minutes fails, so a step must be much shorter."
+  type        = number
+  default     = 60
+
+  validation {
+    condition     = var.shipment_step_delay_seconds >= 0 && var.shipment_step_delay_seconds <= 120
+    error_message = "The delay must be between 0 and 120 seconds, well below the 5 minutes after which a shipment fails."
+  }
+}
+
+variable "shipment_batch_size" {
+  description = "Shipment messages the function receives per invocation."
+  type        = number
+  default     = 5
+}
+
+variable "shipment_max_concurrency" {
+  description = "Concurrent invocations SQS may use, so the queue never takes all the capacity of the API."
+  type        = number
+  default     = 2
+}
+
+variable "shipment_max_receive_count" {
+  description = "Attempts before a shipment message goes to the dead-letter queue."
+  type        = number
+  default     = 3
+}
+
+variable "scheduled_jobs_expression" {
+  description = "EventBridge schedule of the background jobs."
+  type        = string
+  default     = "rate(1 minute)"
+}

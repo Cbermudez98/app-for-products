@@ -12,6 +12,8 @@ export interface IEnv {
   DELIVERY_FEE_IN_CENTS: number;
   CORS_ORIGINS: string;
   PUBLIC_BASE_PATH: string;
+  SHIPMENT_QUEUE_URL: string;
+  SHIPMENT_STEP_DELAY_SECONDS: number;
   AWS_ENDPOINT_URL_SECRETS_MANAGER?: string;
 }
 
@@ -27,5 +29,11 @@ export const envSchema = Joi.object<IEnv, true>({
   DELIVERY_FEE_IN_CENTS: Joi.number().integer().min(0).default(1000000),
   CORS_ORIGINS: Joi.string().trim().default('http://localhost:5173'),
   PUBLIC_BASE_PATH: Joi.string().trim().allow('').default(''),
+  SHIPMENT_QUEUE_URL: Joi.string().uri().allow('').default(''),
+  SHIPMENT_STEP_DELAY_SECONDS: Joi.number()
+    .integer()
+    .min(0)
+    .max(120)
+    .default(60),
   AWS_ENDPOINT_URL_SECRETS_MANAGER: Joi.string().uri(),
 });

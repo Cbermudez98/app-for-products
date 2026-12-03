@@ -7,6 +7,7 @@ import {
 } from '@modules/products/domain/errors/product.errors';
 import { CustomerEntity } from '@modules/customers/infrastructure/entity/customer.entity';
 import { type DeliveryStatus } from '@modules/deliveries/domain/entity/delivery.entity';
+import { DeliveryEventEntity } from '@modules/deliveries/infrastructure/entity/delivery-event.entity';
 import { DeliveryEntity } from '@modules/deliveries/infrastructure/entity/delivery.entity';
 import { ProductEntity } from '@modules/products/infrastructure/entity/product.entity';
 import {
@@ -73,9 +74,15 @@ export class TransactionService implements ITransactionPort {
             data.baseFeeInCents +
             data.deliveryFeeInCents,
         });
-        await manager.insert(DeliveryEntity, {
+        const delivery = await manager.insert(DeliveryEntity, {
           ...data.delivery,
           transactionUuid: data.uuid,
+        });
+        await manager.insert(DeliveryEventEntity, {
+          deliveryUuid: (
+            delivery.identifiers[0] as Pick<DeliveryEntity, 'uuid'>
+          ).uuid,
+          status: 'PENDING',
         });
 
         return {
@@ -145,6 +152,13 @@ export class TransactionService implements ITransactionPort {
               deliveryStatus === 'ASSIGNED' ? transaction.productUuid : null,
           },
         );
+        const delivery = await manager.findOneByOrFail(DeliveryEntity, {
+          transactionUuid: uuid,
+        });
+        await manager.insert(DeliveryEventEntity, {
+          deliveryUuid: delivery.uuid,
+          status: deliveryStatus,
+        });
         return { ...transaction, deliveryStatus };
       }),
     );

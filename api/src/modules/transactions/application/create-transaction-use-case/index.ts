@@ -101,10 +101,6 @@ export class CreateTransactionUseCase implements IUseCasePort<
   ): ResultAsync<ITransaction, DomainError> {
     return this.transactionPort
       .setGatewayId(transaction.uuid, payment.id)
-      .andThen(() =>
-        payment.status === 'PENDING'
-          ? okAsync({ ...transaction, gatewayId: payment.id })
-          : this.transactionPort.finalize(transaction.uuid, payment.status),
-      );
+      .map(() => ({ ...transaction, gatewayId: payment.id }));
   }
 }

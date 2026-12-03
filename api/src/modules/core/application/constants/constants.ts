@@ -17,4 +17,9 @@ export const CONSTANTS = {
   GET_CUSTOMER_USE_CASE: 'get-customer-use-case',
   DELIVERY_PORT: 'delivery-port',
   GET_DELIVERY_USE_CASE: 'get-delivery-use-case',
+  CARRIER_PORT: 'carrier-port',
+  SHIPMENT_QUEUE_PORT: 'shipment-queue-port',
+  START_SHIPMENT_USE_CASE: 'start-shipment-use-case',
+  ADVANCE_SHIPMENT_USE_CASE: 'advance-shipment-use-case',
+  FAIL_STALLED_SHIPMENTS_USE_CASE: 'fail-stalled-shipments-use-case',
 } as const;

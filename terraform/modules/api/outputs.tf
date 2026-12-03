@@ -17,3 +17,13 @@ output "function_name" {
   description = "Name of the Lambda function."
   value       = aws_lambda_function.api.function_name
 }
+
+output "shipments_queue_url" {
+  description = "SQS queue of the simulated carrier."
+  value       = aws_sqs_queue.shipments.url
+}
+
+output "shipments_dlq_name" {
+  description = "Dead-letter queue of the simulated carrier."
+  value       = aws_sqs_queue.shipments_dlq.name
+}

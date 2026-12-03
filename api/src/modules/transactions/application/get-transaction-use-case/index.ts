@@ -8,14 +8,9 @@ export class GetTransactionUseCase implements IUseCasePort<
   ITransaction['uuid'],
   ITransaction
 > {
-  constructor(
-    private readonly transactionPort: ITransactionPort,
-    private readonly syncTransaction: IUseCasePort<ITransaction, ITransaction>,
-  ) {}
+  constructor(private readonly transactionPort: ITransactionPort) {}
 
   execute(uuid: ITransaction['uuid']): ResultAsync<ITransaction, DomainError> {
-    return this.transactionPort
-      .findById(uuid)
-      .andThen((transaction) => this.syncTransaction.execute(transaction));
+    return this.transactionPort.findById(uuid);
   }
 }

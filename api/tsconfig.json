@@ -28,5 +28,6 @@
       "@core/*": ["./src/modules/core/*"],
       "@/*": ["./src/*"]
     }
-  }
+  },
+  "exclude": ["node_modules", "dist", "documentation", ".lambda"]
 }

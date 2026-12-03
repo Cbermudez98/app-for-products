@@ -12,13 +12,19 @@ describe('GetDeliveryUseCase', () => {
     address: 'Calle 1',
     department: 'Antioquia',
     city: 'Medellín',
+    carrier: null,
+    events: [],
   };
 
   let deliveryPort: jest.Mocked<IDeliveryPort>;
   let useCase: GetDeliveryUseCase;
 
   beforeEach(() => {
-    deliveryPort = { findByTransaction: jest.fn() };
+    deliveryPort = {
+      findByTransaction: jest.fn(),
+      advance: jest.fn(),
+      failStalled: jest.fn(),
+    };
     deliveryPort.findByTransaction.mockReturnValue(okAsync(delivery));
 
     useCase = new GetDeliveryUseCase(deliveryPort);

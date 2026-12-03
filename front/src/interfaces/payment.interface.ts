@@ -4,7 +4,14 @@ export type PaymentStatus =
   "PENDING" | "APPROVED" | "DECLINED" | "VOIDED" | "ERROR";
 
 export type DeliveryStatus =
-  "PENDING" | "ASSIGNED" | "CANCELLED" | "OUT_OF_STOCK";
+  | "PENDING"
+  | "ASSIGNED"
+  | "PICKED_UP"
+  | "IN_TRANSIT"
+  | "DELIVERED"
+  | "FAILED"
+  | "CANCELLED"
+  | "OUT_OF_STOCK";
 
 export interface IFees {
   baseFeeInCents: number;
