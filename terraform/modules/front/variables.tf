@@ -19,3 +19,9 @@ variable "image_origins" {
   type        = list(string)
   default     = []
 }
+
+variable "docs_path" {
+  description = "Path where the API code documentation is published."
+  type        = string
+  default     = "docs"
+}

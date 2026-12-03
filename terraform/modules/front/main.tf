@@ -15,6 +15,31 @@ locals {
     "frame-ancestors 'none'",
     "upgrade-insecure-requests",
   ])
+
+  docs_content_security_policy = join("; ", [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data:",
+    "font-src 'self' data:",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    "upgrade-insecure-requests",
+  ])
+
+  header_policies = {
+    site = {
+      name                    = "${local.name}-security"
+      content_security_policy = local.content_security_policy
+    }
+    docs = {
+      name                    = "${local.name}-docs-security"
+      content_security_policy = local.docs_content_security_policy
+    }
+  }
 }
 
 resource "aws_s3_bucket" "site" {
@@ -59,12 +84,19 @@ data "aws_cloudfront_cache_policy" "optimized" {
   name = "Managed-CachingOptimized"
 }
 
+moved {
+  from = aws_cloudfront_response_headers_policy.security
+  to   = aws_cloudfront_response_headers_policy.security["site"]
+}
+
 resource "aws_cloudfront_response_headers_policy" "security" {
-  name = "${local.name}-security"
+  for_each = local.header_policies
+
+  name = each.value.name
 
   security_headers_config {
     content_security_policy {
-      content_security_policy = local.content_security_policy
+      content_security_policy = each.value.content_security_policy
       override                = true
     }
 
@@ -105,6 +137,21 @@ resource "aws_cloudfront_response_headers_policy" "security" {
   }
 }
 
+resource "aws_cloudfront_function" "docs_index" {
+  name    = "${local.name}-docs-index"
+  runtime = "cloudfront-js-2.0"
+  publish = true
+  code    = <<-EOT
+    function handler(event) {
+      var request = event.request;
+      if (request.uri.endsWith("/")) {
+        request.uri += "index.html";
+      }
+      return request;
+    }
+  EOT
+}
+
 resource "aws_cloudfront_distribution" "site" {
   enabled             = true
   is_ipv6_enabled     = true
@@ -126,7 +173,23 @@ resource "aws_cloudfront_distribution" "site" {
     cached_methods             = ["GET", "HEAD"]
     compress                   = true
     cache_policy_id            = data.aws_cloudfront_cache_policy.optimized.id
-    response_headers_policy_id = aws_cloudfront_response_headers_policy.security.id
+    response_headers_policy_id = aws_cloudfront_response_headers_policy.security["site"].id
+  }
+
+  ordered_cache_behavior {
+    path_pattern               = "${var.docs_path}/*"
+    target_origin_id           = local.origin_id
+    viewer_protocol_policy     = "redirect-to-https"
+    allowed_methods            = ["GET", "HEAD"]
+    cached_methods             = ["GET", "HEAD"]
+    compress                   = true
+    cache_policy_id            = data.aws_cloudfront_cache_policy.optimized.id
+    response_headers_policy_id = aws_cloudfront_response_headers_policy.security["docs"].id
+
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.docs_index.arn
+    }
   }
 
   custom_error_response {
