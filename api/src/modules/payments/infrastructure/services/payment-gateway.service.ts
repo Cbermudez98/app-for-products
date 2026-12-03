@@ -49,29 +49,28 @@ export class PaymentGatewayService implements IPaymentGatewayPort {
   createPayment(charge: ICharge): ResultAsync<IPayment, DomainError> {
     const { reference, amountInCents } = charge;
     return this.paymentClient
-      .request<IGatewayTransaction>({
-        path: '/transactions',
-        auth: 'private',
-        method: 'POST',
-        body: {
-          acceptance_token: charge.termsToken,
-          accept_personal_auth: charge.personalDataToken,
-          amount_in_cents: amountInCents,
-          currency: CURRENCY,
-          customer_email: charge.email,
-          reference,
-          signature: this.paymentClient.sign({
-            reference,
-            amountInCents,
+      .sign({ reference, amountInCents, currency: CURRENCY })
+      .andThen((signature) =>
+        this.paymentClient.request<IGatewayTransaction>({
+          path: '/transactions',
+          auth: 'private',
+          method: 'POST',
+          body: {
+            acceptance_token: charge.termsToken,
+            accept_personal_auth: charge.personalDataToken,
+            amount_in_cents: amountInCents,
             currency: CURRENCY,
-          }),
-          payment_method: {
-            type: 'CARD',
-            token: charge.cardToken,
-            installments: SINGLE_PAYMENT,
+            customer_email: charge.email,
+            reference,
+            signature,
+            payment_method: {
+              type: 'CARD',
+              token: charge.cardToken,
+              installments: SINGLE_PAYMENT,
+            },
           },
-        },
-      })
+        }),
+      )
       .map((transaction) => this.toPayment(transaction));
   }
 

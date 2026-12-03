@@ -10,6 +10,7 @@ import { Header } from "./components/header/Index.tsx";
 import { Toast } from "./components/toast/Index.tsx";
 import { PaymentTracker } from "./components/paymentTracker/Index.tsx";
 import { Loader } from "./components/loader/Index.tsx";
+import { PreferencesProvider } from "./preferences/PreferencesProvider.tsx";
 import {
   ProductDetail,
   TransactionResult,
@@ -19,22 +20,24 @@ import {
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <Provider store={storeProduct}>
-      <BrowserRouter>
-        <PaymentTracker />
-        <Toast />
-        <Header />
-        <Suspense fallback={<Loader />}>
-          <Routes>
-            <Route path="/" element={<App />}></Route>
-            <Route path="/products/:uuid" element={<ProductDetail />}></Route>
-            <Route path="/transactions" element={<Transactions />}></Route>
-            <Route
-              path="/transactions/:uuid"
-              element={<TransactionResult />}
-            ></Route>
-          </Routes>
-        </Suspense>
-      </BrowserRouter>
+      <PreferencesProvider>
+        <BrowserRouter>
+          <PaymentTracker />
+          <Toast />
+          <Header />
+          <Suspense fallback={<Loader />}>
+            <Routes>
+              <Route path="/" element={<App />}></Route>
+              <Route path="/products/:uuid" element={<ProductDetail />}></Route>
+              <Route path="/transactions" element={<Transactions />}></Route>
+              <Route
+                path="/transactions/:uuid"
+                element={<TransactionResult />}
+              ></Route>
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+      </PreferencesProvider>
     </Provider>
   </StrictMode>,
 );

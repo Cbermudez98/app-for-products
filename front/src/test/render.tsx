@@ -7,6 +7,7 @@ import { apiSlice } from "../redux/apiSlice";
 import { checkoutSlice } from "../redux/checkoutSlice";
 import { customerSlice } from "../redux/customerSlice";
 import { historySlice } from "../redux/historySlice";
+import { preferencesSlice } from "../redux/preferencesSlice";
 import { toastSlice } from "../redux/toastSlice";
 
 const rootReducer = combineReducers({
@@ -15,6 +16,7 @@ const rootReducer = combineReducers({
   [checkoutSlice.name]: checkoutSlice.reducer,
   [toastSlice.name]: toastSlice.reducer,
   [historySlice.name]: historySlice.reducer,
+  [preferencesSlice.name]: preferencesSlice.reducer,
 });
 
 export const createTestStore = (

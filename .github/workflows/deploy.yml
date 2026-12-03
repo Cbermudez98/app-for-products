@@ -17,6 +17,7 @@ env:
   TERRAFORM_VERSION: '1.14.4'
   AWS_REGION: us-east-1
   DATABASE_SECRET_NAME: app-for-products-prod/database
+  PAYMENT_SECRET_NAME: app-for-products-prod/payment
 
 jobs:
   infrastructure:
@@ -71,9 +72,6 @@ jobs:
         env:
           SECRET_NAME: ${{ env.DATABASE_SECRET_NAME }}
           PAYMENT_API_URL: ${{ secrets.PAYMENT_API_URL }}
-          PAYMENT_PUBLIC_KEY: ${{ secrets.PAYMENT_PUBLIC_KEY }}
-          PAYMENT_PRIVATE_KEY: ${{ secrets.PAYMENT_PRIVATE_KEY }}
-          PAYMENT_INTEGRITY_SECRET: ${{ secrets.PAYMENT_INTEGRITY_SECRET }}
         run: npm run migration:run
       - name: Apply
         working-directory: terraform

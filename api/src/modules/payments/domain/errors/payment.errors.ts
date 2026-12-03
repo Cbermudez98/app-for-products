@@ -39,3 +39,13 @@ export class PaymentResultUnknownError extends DomainError {
     super('The payment gateway did not give a valid response');
   }
 }
+
+export class PaymentCredentialsUnavailableError extends DomainError {
+  readonly kind = 'EXTERNAL_FAILURE';
+  readonly code = 'payment-credentials-unavailable';
+  readonly title = 'Payment credentials unavailable';
+
+  constructor() {
+    super('The payment gateway keys could not be read');
+  }
+}

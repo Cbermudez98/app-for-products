@@ -19,6 +19,21 @@ resource "aws_secretsmanager_secret_version" "database" {
   secret_string = jsonencode(var.database)
 }
 
+resource "aws_secretsmanager_secret" "payment" {
+  name                    = "${var.name_prefix}/payment"
+  description             = "Keys of the payment gateway. The API reads them every few minutes, so a rotation needs no deploy."
+  recovery_window_in_days = 7
+}
+
+resource "aws_secretsmanager_secret_version" "payment" {
+  secret_id     = aws_secretsmanager_secret.payment.id
+  secret_string = jsonencode(var.payment_credentials)
+
+  lifecycle {
+    ignore_changes = [secret_string]
+  }
+}
+
 data "aws_iam_policy_document" "assume_lambda" {
   statement {
     actions = ["sts:AssumeRole"]
@@ -53,6 +68,19 @@ resource "aws_iam_role_policy" "read_database_secret" {
   policy = data.aws_iam_policy_document.read_database_secret.json
 }
 
+data "aws_iam_policy_document" "read_payment_secret" {
+  statement {
+    actions   = ["secretsmanager:GetSecretValue"]
+    resources = [aws_secretsmanager_secret.payment.arn]
+  }
+}
+
+resource "aws_iam_role_policy" "read_payment_secret" {
+  name   = "read-payment-secret"
+  role   = aws_iam_role.lambda.id
+  policy = data.aws_iam_policy_document.read_payment_secret.json
+}
+
 resource "aws_cloudwatch_log_group" "lambda" {
   name              = "/aws/lambda/${local.name}"
   retention_in_days = var.log_retention_days
@@ -72,10 +100,10 @@ resource "aws_lambda_function" "api" {
   environment {
     variables = merge(
       var.environment_variables,
-      var.sensitive_environment_variables,
       {
         NODE_ENV                    = "production"
         SECRET_NAME                 = aws_secretsmanager_secret.database.name
+        PAYMENT_SECRET_NAME         = aws_secretsmanager_secret.payment.name
         CORS_ORIGINS                = join(",", var.cors_origins)
         PUBLIC_BASE_PATH            = "/${var.stage_name}"
         SHIPMENT_QUEUE_URL          = aws_sqs_queue.shipments.url
@@ -87,6 +115,8 @@ resource "aws_lambda_function" "api" {
   depends_on = [
     aws_cloudwatch_log_group.lambda,
     aws_iam_role_policy_attachment.logs,
+    aws_iam_role_policy.read_payment_secret,
+    aws_secretsmanager_secret_version.payment,
   ]
 }
 

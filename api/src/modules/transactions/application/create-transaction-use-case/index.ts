@@ -2,6 +2,7 @@ import { errAsync, okAsync, type ResultAsync } from 'neverthrow';
 import { IUseCasePort } from '@modules/core/application/ports/user-case.port';
 import { IPayment } from '@modules/payments/domain/entity/payment.entity';
 import {
+  PaymentCredentialsUnavailableError,
   PaymentGatewayRefusedError,
   PaymentNotFoundError,
   PaymentRejectedError,
@@ -22,6 +23,7 @@ type ChargeOutcome =
   | { kind: 'rejected' };
 
 const REJECTIONS = [
+  PaymentCredentialsUnavailableError,
   PaymentRejectedError,
   PaymentGatewayRefusedError,
   PaymentNotFoundError,

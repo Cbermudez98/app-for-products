@@ -5,9 +5,7 @@ export interface IEnv {
   AWS_REGION: string;
   SECRET_NAME: string;
   PAYMENT_API_URL: string;
-  PAYMENT_PUBLIC_KEY: string;
-  PAYMENT_PRIVATE_KEY: string;
-  PAYMENT_INTEGRITY_SECRET: string;
+  PAYMENT_SECRET_NAME: string;
   BASE_FEE_IN_CENTS: number;
   DELIVERY_FEE_IN_CENTS: number;
   CORS_ORIGINS: string;
@@ -22,9 +20,7 @@ export const envSchema = Joi.object<IEnv, true>({
   AWS_REGION: Joi.string().trim().required(),
   SECRET_NAME: Joi.string().trim().required(),
   PAYMENT_API_URL: Joi.string().uri().required(),
-  PAYMENT_PUBLIC_KEY: Joi.string().trim().required(),
-  PAYMENT_PRIVATE_KEY: Joi.string().trim().required(),
-  PAYMENT_INTEGRITY_SECRET: Joi.string().trim().required(),
+  PAYMENT_SECRET_NAME: Joi.string().trim().required(),
   BASE_FEE_IN_CENTS: Joi.number().integer().min(0).default(300000),
   DELIVERY_FEE_IN_CENTS: Joi.number().integer().min(0).default(1000000),
   CORS_ORIGINS: Joi.string().trim().default('http://localhost:5173'),

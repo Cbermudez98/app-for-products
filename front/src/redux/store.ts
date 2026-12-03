@@ -4,8 +4,10 @@ import { checkoutSlice } from "./checkoutSlice";
 import { historySlice } from "./historySlice";
 import { toastSlice } from "./toastSlice";
 import { customerSlice } from "./customerSlice";
+import { preferencesSlice } from "./preferencesSlice";
 import type { ICheckout } from "../interfaces/checkout.interface";
 import { saveHistory } from "../utils/storage/history";
+import { savePreferences } from "../utils/storage/preferences";
 import {
   clearProgress,
   loadProgress,
@@ -33,6 +35,7 @@ export const storeProduct = configureStore({
     [checkoutSlice.name]: checkoutSlice.reducer,
     [toastSlice.name]: toastSlice.reducer,
     [historySlice.name]: historySlice.reducer,
+    [preferencesSlice.name]: preferencesSlice.reducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware().concat(apiSlice.middleware),
@@ -61,6 +64,8 @@ let saved = storeProduct.getState();
 storeProduct.subscribe(() => {
   const state = storeProduct.getState();
   if (state.history !== saved.history) saveHistory(state.history);
+  if (state.preferences !== saved.preferences)
+    savePreferences(state.preferences);
   if (state.customer !== saved.customer || state.checkout !== saved.checkout)
     persistProgress(state);
   saved = state;

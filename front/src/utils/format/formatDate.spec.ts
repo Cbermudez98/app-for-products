@@ -16,4 +16,13 @@ describe("formatDate", () => {
       "viernes, 4 de diciembre",
     );
   });
+
+  it("formats dates for an English reader", () => {
+    expect(formatDate("2026-12-04T15:00:00.000Z", "en-US")).toBe(
+      "Friday, December 4",
+    );
+    expect(
+      formatDateTime("2026-12-02T15:30:00.000Z", "en-US").replace(/\s/g, " "),
+    ).toContain("10:30 AM");
+  });
 });

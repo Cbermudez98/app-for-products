@@ -10,11 +10,13 @@ import {
   getPaymentResult,
   isNotFoundError,
 } from "../../utils/payment/paymentResult";
+import { useTranslation } from "../../i18n/useTranslation";
 
 const POLLING_MS = 3000;
 const NOT_FOUND_MS = 15000;
 
 const TrackedPayment = ({ uuid }: { uuid: string }) => {
+  const { t } = useTranslation();
   const dispatch = useDispatch();
   const [hasWaited, setHasWaited] = useState(false);
   const { data, error } = useGetTransactionQuery(uuid, {
@@ -39,7 +41,7 @@ const TrackedPayment = ({ uuid }: { uuid: string }) => {
       dispatch(removeTransaction(uuid));
       dispatch(
         showToast({
-          message: "El pago no se procesó. No se hizo ningún cobro.",
+          message: t("payment.notProcessed"),
           variant: "error",
         }),
       );
@@ -48,12 +50,12 @@ const TrackedPayment = ({ uuid }: { uuid: string }) => {
     if (data?.status === "APPROVED") dispatch(clearCustomer());
     dispatch(
       showToast({
-        message: result?.toast ?? "",
+        message: result ? t(result.toast) : "",
         variant: result?.variant === "error" ? "error" : "success",
-        link: { label: "Ver detalle", to: `/transactions/${uuid}` },
+        link: { label: t("payment.viewDetail"), to: `/transactions/${uuid}` },
       }),
     );
-  }, [result, isMissing, data?.status, uuid, dispatch]);
+  }, [result, isMissing, data?.status, uuid, dispatch, t]);
 
   return null;
 };

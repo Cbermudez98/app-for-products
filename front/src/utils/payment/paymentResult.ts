@@ -2,40 +2,30 @@ import type {
   ITransaction,
   PaymentStatus,
 } from "../../interfaces/payment.interface";
+import type { MessageKey } from "../../i18n/messages";
 
 export interface IPaymentResult {
-  title: string;
-  message: string;
+  title: MessageKey;
+  message: MessageKey;
   variant: "info" | "error";
-  toast: string;
+  toast: MessageKey;
 }
 
-const RESULTS: Record<Exclude<PaymentStatus, "PENDING">, IPaymentResult> = {
-  APPROVED: {
-    title: "¡Pago aprobado!",
-    message: "Tu producto quedó asignado y va en camino.",
-    variant: "info",
-    toast: "Pago aprobado",
-  },
-  DECLINED: {
-    title: "Pago rechazado",
-    message: "Tu banco rechazó el pago. Intenta con otra tarjeta.",
-    variant: "error",
-    toast: "Pago rechazado",
-  },
-  VOIDED: {
-    title: "Pago anulado",
-    message: "El pago fue anulado.",
-    variant: "info",
-    toast: "Pago anulado",
-  },
-  ERROR: {
-    title: "Error en el pago",
-    message: "El pago no se pudo procesar. Inténtalo de nuevo.",
-    variant: "error",
-    toast: "El pago no se pudo procesar",
-  },
+type FinalStatus = Exclude<PaymentStatus, "PENDING">;
+
+const VARIANTS: Record<FinalStatus, IPaymentResult["variant"]> = {
+  APPROVED: "info",
+  DECLINED: "error",
+  VOIDED: "info",
+  ERROR: "error",
 };
+
+const resultFor = (status: FinalStatus): IPaymentResult => ({
+  title: `payment.${status}.title`,
+  message: `payment.${status}.message`,
+  variant: VARIANTS[status],
+  toast: `payment.${status}.toast`,
+});
 
 export const getPaymentResult = ({
   status,
@@ -43,11 +33,8 @@ export const getPaymentResult = ({
 }: ITransaction): IPaymentResult | null => {
   if (status === "PENDING") return null;
   if (deliveryStatus === "OUT_OF_STOCK")
-    return {
-      ...RESULTS.APPROVED,
-      message: "Recibimos tu pago, pero el producto se agotó. Contáctanos.",
-    };
-  return RESULTS[status];
+    return { ...resultFor("APPROVED"), message: "payment.outOfStock" };
+  return resultFor(status);
 };
 
 export const isNotFoundError = (error: unknown) =>

@@ -14,10 +14,10 @@ describe("paymentResult", () => {
     });
 
     expect(result).toEqual({
-      title: "¡Pago aprobado!",
-      message: "Tu producto quedó asignado y va en camino.",
+      title: "payment.APPROVED.title",
+      message: "payment.APPROVED.message",
       variant: "info",
-      toast: "Pago aprobado",
+      toast: "payment.APPROVED.toast",
     });
   });
 
@@ -28,16 +28,14 @@ describe("paymentResult", () => {
       deliveryStatus: "OUT_OF_STOCK",
     });
 
-    expect(result?.message).toBe(
-      "Recibimos tu pago, pero el producto se agotó. Contáctanos.",
-    );
+    expect(result?.message).toBe("payment.outOfStock");
   });
 
   it("marks a declined payment as an error", () => {
     const result = getPaymentResult({ ...transaction, status: "DECLINED" });
 
     expect(result?.variant).toBe("error");
-    expect(result?.title).toBe("Pago rechazado");
+    expect(result?.title).toBe("payment.DECLINED.title");
   });
 
   it("recognizes a not found response", () => {

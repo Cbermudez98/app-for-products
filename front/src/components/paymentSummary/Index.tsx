@@ -3,6 +3,7 @@ import type { IProduct } from "../../interfaces/products.interface";
 import { Button } from "../button/Index";
 import { formatCents } from "../../utils/format/formatPrice";
 import { Modal } from "../modal/Index";
+import { useTranslation } from "../../i18n/useTranslation";
 import "./paymentSummary.css";
 
 interface IPaymentSummaryProps {
@@ -22,12 +23,13 @@ export const PaymentSummary = ({
   onPay,
   onClose,
 }: IPaymentSummaryProps) => {
+  const { t, locale } = useTranslation();
   const productAmount = Math.round(product.price * 100);
   const total = productAmount + fees.baseFeeInCents + fees.deliveryFeeInCents;
 
   return (
     <Modal
-      title="Resumen del pago"
+      title={t("summary.title")}
       variant="backdrop"
       isLocked={isPaying}
       onClose={onClose}
@@ -35,19 +37,19 @@ export const PaymentSummary = ({
       <dl className="summary">
         <div className="summary__row">
           <dt>{product.name}</dt>
-          <dd>{formatCents(productAmount)}</dd>
+          <dd>{formatCents(productAmount, locale)}</dd>
         </div>
         <div className="summary__row">
-          <dt>Tarifa base</dt>
-          <dd>{formatCents(fees.baseFeeInCents)}</dd>
+          <dt>{t("summary.baseFee")}</dt>
+          <dd>{formatCents(fees.baseFeeInCents, locale)}</dd>
         </div>
         <div className="summary__row">
-          <dt>Envío</dt>
-          <dd>{formatCents(fees.deliveryFeeInCents)}</dd>
+          <dt>{t("summary.delivery")}</dt>
+          <dd>{formatCents(fees.deliveryFeeInCents, locale)}</dd>
         </div>
         <div className="summary__row summary__row--total">
-          <dt>Total</dt>
-          <dd>{formatCents(total)}</dd>
+          <dt>{t("summary.total")}</dt>
+          <dd>{formatCents(total, locale)}</dd>
         </div>
       </dl>
       {error && (
@@ -56,7 +58,9 @@ export const PaymentSummary = ({
         </p>
       )}
       <Button isFullWidth onClick={onPay} disabled={isPaying}>
-        {isPaying ? "Procesando..." : `Pagar ${formatCents(total)}`}
+        {isPaying
+          ? t("summary.processing")
+          : t("summary.pay", { amount: formatCents(total, locale) })}
       </Button>
     </Modal>
   );

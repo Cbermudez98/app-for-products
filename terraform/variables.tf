@@ -34,18 +34,19 @@ variable "payment_api_url" {
 }
 
 variable "payment_public_key" {
-  description = "Public key of the payment gateway."
+  description = "Public key of the payment gateway, stored in Secrets Manager on the first deploy."
   type        = string
+  sensitive   = true
 }
 
 variable "payment_private_key" {
-  description = "Private key of the payment gateway."
+  description = "Private key of the payment gateway, stored in Secrets Manager on the first deploy."
   type        = string
   sensitive   = true
 }
 
 variable "payment_integrity_secret" {
-  description = "Integrity secret used to sign payments."
+  description = "Integrity secret used to sign payments, stored in Secrets Manager on the first deploy."
   type        = string
   sensitive   = true
 }

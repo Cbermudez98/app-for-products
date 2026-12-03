@@ -5,9 +5,7 @@ describe('envSchema', () => {
     AWS_REGION: 'us-east-1',
     SECRET_NAME: 'database',
     PAYMENT_API_URL: 'https://payments.test/v1',
-    PAYMENT_PUBLIC_KEY: 'public',
-    PAYMENT_PRIVATE_KEY: 'private',
-    PAYMENT_INTEGRITY_SECRET: 'integrity',
+    PAYMENT_SECRET_NAME: 'payment',
   };
 
   it('fills the optional values with their defaults', () => {
@@ -23,13 +21,22 @@ describe('envSchema', () => {
     });
   });
 
-  it('rejects a configuration without the payment keys', () => {
+  it('rejects a configuration without the payment gateway', () => {
     const { error } = envSchema.validate({
       AWS_REGION: 'us-east-1',
       SECRET_NAME: 'database',
     });
 
     expect(error?.message).toContain('PAYMENT_API_URL');
+  });
+
+  it('rejects a configuration without the payment secret', () => {
+    const { PAYMENT_SECRET_NAME, ...withoutSecret } = requiredEnv;
+
+    const { error } = envSchema.validate(withoutSecret);
+
+    expect(PAYMENT_SECRET_NAME).toBe('payment');
+    expect(error?.message).toContain('PAYMENT_SECRET_NAME');
   });
 
   it('rejects a negative fee', () => {

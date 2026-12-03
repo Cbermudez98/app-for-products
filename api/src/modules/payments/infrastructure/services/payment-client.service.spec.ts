@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { errAsync, okAsync } from 'neverthrow';
 import { IEnv } from '@modules/core/infrastructure/config/env.schema';
 import {
+  PaymentCredentialsUnavailableError,
   PaymentGatewayRefusedError,
   PaymentNotFoundError,
   PaymentRejectedError,
@@ -12,16 +13,20 @@ import {
 import { HttpError } from '@modules/shared/domain/errors/http.error';
 import { IHttpPort } from '@modules/shared/domain/port/http.port';
 import { PaymentClientService } from './payment-client.service';
+import { PaymentCredentialsService } from './payment-credentials.service';
 
 describe('PaymentClientService', () => {
   const env: Record<string, string> = {
     PAYMENT_API_URL: 'https://payments.test/v1',
-    PAYMENT_PUBLIC_KEY: 'pub_key',
-    PAYMENT_PRIVATE_KEY: 'prv_key',
-    PAYMENT_INTEGRITY_SECRET: 'integrity_secret',
+  };
+  const keys = {
+    publicKey: 'pub_key',
+    privateKey: 'prv_key',
+    integritySecret: 'integrity_secret',
   };
 
   let http: jest.Mocked<IHttpPort>;
+  let credentials: { get: jest.Mock; invalidate: jest.Mock };
   let service: PaymentClientService;
 
   const failWith = async (status: number | null) => {
@@ -35,9 +40,14 @@ describe('PaymentClientService', () => {
   beforeEach(() => {
     http = { request: jest.fn() };
     const configService = { get: jest.fn((key: string) => env[key]) };
+    credentials = {
+      get: jest.fn(() => okAsync(keys)),
+      invalidate: jest.fn(),
+    };
     service = new PaymentClientService(
       http,
       configService as unknown as ConfigService<IEnv, true>,
+      credentials as unknown as PaymentCredentialsService,
     );
     jest.spyOn(Logger.prototype, 'error').mockImplementation();
   });
@@ -105,7 +115,26 @@ describe('PaymentClientService', () => {
   });
 
   it('treats other client errors as a refused request', async () => {
+    expect(await failWith(403)).toBeInstanceOf(PaymentGatewayRefusedError);
+    expect(credentials.invalidate).not.toHaveBeenCalled();
+  });
+
+  it('reads the keys again after the gateway refuses them', async () => {
     expect(await failWith(401)).toBeInstanceOf(PaymentGatewayRefusedError);
+    expect(credentials.invalidate).toHaveBeenCalled();
+  });
+
+  it('does not call the gateway without its keys', async () => {
+    credentials.get.mockReturnValue(
+      errAsync(new PaymentCredentialsUnavailableError()),
+    );
+
+    const result = await service.request({ path: '/x', auth: 'private' });
+
+    expect(result._unsafeUnwrapErr()).toBeInstanceOf(
+      PaymentCredentialsUnavailableError,
+    );
+    expect(http.request).not.toHaveBeenCalled();
   });
 
   it('logs the failed request', async () => {
@@ -114,17 +143,17 @@ describe('PaymentClientService', () => {
     expect(Logger.prototype.error).toHaveBeenCalledWith('/x: 422 body');
   });
 
-  it('signs the payment with the integrity secret', () => {
+  it('signs the payment with the integrity secret', async () => {
     const expected = createHash('sha256')
       .update('ref-130000COPintegrity_secret')
       .digest('hex');
 
-    const signature = service.sign({
+    const signature = await service.sign({
       reference: 'ref-1',
       amountInCents: 30000,
       currency: 'COP',
     });
 
-    expect(signature).toBe(expected);
+    expect(signature._unsafeUnwrap()).toBe(expected);
   });
 });

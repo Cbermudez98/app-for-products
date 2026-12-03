@@ -16,6 +16,7 @@ import { CreditCard } from "../creditCard/Index";
 import { CustomerFields } from "../customerFields/Index";
 import { FormRow, FormSection } from "../formSection/Index";
 import { Input } from "../input/Index";
+import { useTranslation } from "../../i18n/useTranslation";
 import "./checkoutForm.css";
 
 interface ICheckoutFormProps {
@@ -45,6 +46,7 @@ export const CheckoutForm = ({
   isLeaving,
   onContinue,
 }: ICheckoutFormProps) => {
+  const { t } = useTranslation();
   const dispatch = useDispatch();
   const isRestored = useSelector(
     (state: RootState) => state.checkout.isRestored,
@@ -78,10 +80,9 @@ export const CheckoutForm = ({
 
     const [expMonth, expYear] = expiry.split("/");
 
-    if (!isValidLuhn(digits))
-      return showCardError("El número de tarjeta no es válido.");
+    if (!isValidLuhn(digits)) return showCardError(t("checkout.invalidNumber"));
     if (isExpired(expMonth, expYear))
-      return showCardError("La tarjeta está vencida.");
+      return showCardError(t("checkout.expired"));
 
     setError("");
     onContinue(customer, {
@@ -104,11 +105,11 @@ export const CheckoutForm = ({
     >
       {isRestored && (
         <p className="checkout-form__notice" role="status">
-          Recuperamos tus datos. Por seguridad, ingresa de nuevo la tarjeta.
+          {t("checkout.restored")}
         </p>
       )}
       <CustomerFields />
-      <FormSection title="Datos de pago" ref={cardFieldsRef}>
+      <FormSection title={t("checkout.paymentSection")} ref={cardFieldsRef}>
         <CreditCard
           number={number}
           holder={holder}
@@ -117,7 +118,7 @@ export const CheckoutForm = ({
           isLeaving={isLeaving}
         />
         <Input
-          label="Nombre en la tarjeta"
+          label={t("checkout.holder")}
           name="holder"
           autoComplete="cc-name"
           value={holder}
@@ -127,53 +128,53 @@ export const CheckoutForm = ({
           required
         />
         <Input
-          label="Número de tarjeta"
+          label={t("checkout.number")}
           name="number"
           inputMode="numeric"
           autoComplete="cc-number"
           value={number}
           onChange={(event) => setNumber(formatCardNumber(event.target.value))}
           maxLength={19}
-          error={isLuhnError ? "El número de tarjeta no es válido." : undefined}
+          error={isLuhnError ? t("checkout.invalidNumber") : undefined}
           required
         />
         <FormRow>
           <Input
-            label="Vencimiento"
+            label={t("checkout.expiry")}
             name="expiry"
             autoComplete="cc-exp"
-            placeholder="MM/AA"
+            placeholder={t("checkout.expiryPlaceholder")}
             inputMode="numeric"
             value={expiry}
             onChange={(event) => setExpiry(formatExpiry(event.target.value))}
             pattern="(0[1-9]|1[0-2])/[0-9]{2}"
-            title="Usa el formato MM/AA"
+            title={t("checkout.expiryTitle")}
             maxLength={5}
             required
           />
           <Input
-            label="CVC"
+            label={t("checkout.cvc")}
             name="cvc"
             type="password"
             inputMode="numeric"
             autoComplete="cc-csc"
             pattern="[0-9]{3,4}"
-            title="3 o 4 dígitos"
+            title={t("checkout.cvcTitle")}
             maxLength={4}
             required
           />
         </FormRow>
       </FormSection>
       <Checkbox required>
-        He leído y acepto los{" "}
+        {t("checkout.termsPrefix")}{" "}
         <a href={acceptance.terms.url} target="_blank" rel="noreferrer">
-          términos y condiciones
+          {t("checkout.termsLink")}
         </a>
       </Checkbox>
       <Checkbox required>
-        Autorizo el{" "}
+        {t("checkout.dataPrefix")}{" "}
         <a href={acceptance.personalData.url} target="_blank" rel="noreferrer">
-          tratamiento de mis datos personales
+          {t("checkout.dataLink")}
         </a>
       </Checkbox>
       {error && (
@@ -181,7 +182,7 @@ export const CheckoutForm = ({
           {error}
         </p>
       )}
-      <Button type="submit">Continuar</Button>
+      <Button type="submit">{t("checkout.continue")}</Button>
     </form>
   );
 };
