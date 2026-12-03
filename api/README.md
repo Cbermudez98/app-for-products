@@ -11,3 +11,4 @@ See the [main README](../README.md) for the architecture, the endpoints, the dat
 | `npm run migration:run` | Apply the database migrations |
 | `npm run seed:products` | Insert the demo products |
 | `npm run build:lambda` | Bundle the API for AWS Lambda into `.lambda/` |
+| `npm run docs:serve` | Generate the code documentation with Compodoc and serve it on http://localhost:8080 |
