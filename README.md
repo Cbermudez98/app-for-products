@@ -2,6 +2,24 @@
 
 An online store where a customer picks a product, enters their delivery details and pays with a credit card through a payment gateway sandbox. The project has a React SPA, a NestJS API and the AWS infrastructure to run both, all in this repository.
 
+## Contents
+
+| Section | What you will find |
+|---|---|
+| [Live demo](#live-demo) | Links to the store, the API, Swagger and Compodoc |
+| [Beyond the requirements](#beyond-the-requirements) | What the project adds on top of the cloud deployment |
+| [Repository layout](#repository-layout) | What each folder holds |
+| [Purchase flow](#purchase-flow) | The steps of a purchase, from the product to the payment result |
+| [API](#api) | The endpoints |
+| [Data model](#data-model) | Tables, statuses and amounts |
+| [Architecture](#architecture) | [Hexagonal API](#api-hexagonal), [Railway Oriented Programming](#railway-oriented-programming) and the [front](#front) |
+| [Tests and coverage](#tests-and-coverage) | Unit test coverage and the [integration tests](#integration-tests) |
+| [Security](#security) | Headers, CORS, rate limit, validation and secrets |
+| [Infrastructure](#infrastructure) | The AWS stack and the Terraform modules |
+| [CI/CD](#cicd) | [Continuous integration](#continuous-integration) and [deployment](#deployment) |
+| [Running locally](#running-locally) | How to run the [API](#api-1) and the [front](#front-1) |
+| [Known limitations](#known-limitations) | What is still pending |
+
 ## Live demo
 
 | | URL |
@@ -15,6 +33,17 @@ Use the gateway sandbox test cards to pay. No real money is charged.
 
 > [!NOTE]
 > The Compodoc site is published only to make the review of this technical test easier: it lets you browse the modules, controllers, providers and entities of the API without cloning the repository. Exposing the internal documentation of a service is not a good practice in a real product. This AWS deployment, including the documentation, will be removed some time after the technical test ends.
+
+## Beyond the requirements
+
+The technical test asked only for the app deployed to a cloud provider. On top of that, the project adds a DevOps setup closer to a real product:
+
+- **[CI](#continuous-integration) on every pull request:** tests with a minimum coverage, `npm audit`, Gitleaks and the SonarQube Cloud quality gate. A ruleset blocks the merge to `main` unless every check passes.
+- **[Continuous deployment](#deployment) on every merge to `main`:** Terraform, the Lambda bundle, the S3 upload and the CloudFront invalidation, with no manual step.
+- **Infrastructure as code:** the whole AWS stack is written in [Terraform](#infrastructure) modules, with a remote, encrypted state.
+- **[Integration tests](#integration-tests) after each deploy:** a Postman collection run with newman against the deployed API.
+- **Published documentation:** [Swagger](https://a03pfvtuuk.execute-api.us-east-1.amazonaws.com/prod/api/docs) for the API contract and [Compodoc](https://d3q5paggiv7umf.cloudfront.net/docs/) for the code.
+- **[Security hardening](#security):** security headers, CORS, rate limiting, secrets in AWS Secrets Manager and input validation.
 
 ## Repository layout
 
@@ -256,6 +285,31 @@ Everything is created with Terraform. The state lives in an encrypted, versioned
   - The database secret, the IAM role and the log group.
 
 The API is bundled for Lambda with esbuild into a single file (`npm run build:lambda`), which keeps the package around 17 MB.
+
+## CI/CD
+
+```mermaid
+flowchart LR
+    PR[Pull request] --> CI{CI}
+    CI -->|every check passes| M[Merge to main]
+    CI -->|a check fails| X[Merge blocked]
+    M --> D[Deploy:<br/>Terraform, Lambda,<br/>S3 and CloudFront]
+    D --> IT[Integration tests<br/>against the deployed API]
+```
+
+### Continuous integration
+
+Every pull request runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml). A new push to the same pull request cancels the previous run.
+
+| Job | What it checks |
+|---|---|
+| Vulnerabilities | `npm audit` on the API and the front. It fails on critical vulnerabilities and keeps the full report as an artifact. |
+| Tests | The unit tests of the API and the front, with a minimum coverage of 85%. |
+| Gitleaks | Secrets committed anywhere in the history. |
+| SonarQube Cloud | Code analysis with the coverage of both projects. It waits for the quality gate. |
+| `ci` | Passes only if every job above passed. |
+
+The `main` branch has a ruleset that requires the `ci` check, so nothing is merged with failing tests, low coverage, a critical vulnerability, a leaked secret or a failed quality gate.
 
 ### Deployment
 
