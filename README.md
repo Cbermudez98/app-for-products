@@ -278,7 +278,7 @@ Everything is created with Terraform. The state lives in an encrypted, versioned
 - **`terraform/modules/front`:**
   - A private S3 bucket, readable only by CloudFront through Origin Access Control.
   - A CloudFront distribution with HTTP/2 and HTTP/3, compression, SPA routing and the security headers policy.
-  - A `/docs/*` behavior for the Compodoc site, with its own security headers (Compodoc needs inline scripts and styles) and a CloudFront Function that serves `index.html` for folder URLs.
+  - A `/docs/*` behavior for the Compodoc site, with its own security headers (Compodoc needs inline scripts and styles, and embeds its graphs as same-origin SVG objects) and a CloudFront Function that serves `index.html` for folder URLs.
 - **`terraform/modules/api`:**
   - A Lambda function (arm64, Node.js 24).
   - An API Gateway REST API in proxy mode (`ANY /` and `ANY /{proxy+}`), with throttling.

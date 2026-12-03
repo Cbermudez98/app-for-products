@@ -8,8 +8,8 @@
   "scripts": {
     "build": "nest build",
     "build:lambda": "node scripts/build-lambda.mjs",
-    "docs": "compodoc -p tsconfig.build.json -d documentation -n \"Store API\" --hideGenerator --disableCoverage",
-    "docs:serve": "npm run docs -- -s",
+    "docs": "compodoc -p tsconfig.build.json -d documentation -n \"Store API\" --hideGenerator --disableCoverage --hideDarkModeToggle && node scripts/docs-light-mode.mjs",
+    "docs:serve": "npm run docs && compodoc -s -d documentation",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
     "start:dev": "nest start --watch",

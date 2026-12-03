@@ -23,10 +23,10 @@ locals {
     "img-src 'self' data:",
     "font-src 'self' data:",
     "connect-src 'self'",
-    "object-src 'none'",
+    "object-src 'self'",
     "base-uri 'self'",
     "form-action 'self'",
-    "frame-ancestors 'none'",
+    "frame-ancestors 'self'",
     "upgrade-insecure-requests",
   ])
 
@@ -34,10 +34,12 @@ locals {
     site = {
       name                    = "${local.name}-security"
       content_security_policy = local.content_security_policy
+      frame_option            = "DENY"
     }
     docs = {
       name                    = "${local.name}-docs-security"
       content_security_policy = local.docs_content_security_policy
+      frame_option            = "SAMEORIGIN"
     }
   }
 }
@@ -105,7 +107,7 @@ resource "aws_cloudfront_response_headers_policy" "security" {
     }
 
     frame_options {
-      frame_option = "DENY"
+      frame_option = each.value.frame_option
       override     = true
     }
 
