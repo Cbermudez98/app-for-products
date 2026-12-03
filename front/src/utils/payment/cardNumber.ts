@@ -22,7 +22,6 @@ export const detectBrand = (value: string): CardBrand => {
   return "generic";
 };
 
-// Algoritmo de Luhn: de derecha a izquierda se duplica un dígito de por medio
 export const isValidLuhn = (value: string) => {
   const digits = onlyDigits(value);
   if (digits.length < 13) return false;

@@ -145,7 +145,6 @@ jobs:
           name: sonar-report
           path: sonar-report
 
-  # Único check obligatorio en main: falla si cualquier control no pasó
   ci:
     name: ci
     needs: [vulnerabilities, tests, secrets, sonar]

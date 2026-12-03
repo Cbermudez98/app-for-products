@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Descarga el análisis del pull request: quality gate, métricas, issues y hotspots
 set -euo pipefail
 
 output="$1"

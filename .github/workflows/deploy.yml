@@ -133,3 +133,32 @@ jobs:
             echo "- API: $API_URL"
             echo "- Swagger: $API_DOCS_URL"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  integration:
+    name: Integration tests
+    needs: [infrastructure, front]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Run the Postman collection against the deployed API
+        env:
+          API_URL: ${{ needs.infrastructure.outputs.api_url }}
+          FRONT_URL: ${{ needs.infrastructure.outputs.front_url }}
+        run: >-
+          npx --yes newman@6 run postman/store-api.postman_collection.json
+          --env-var "baseUrl=$API_URL"
+          --env-var "frontOrigin=$FRONT_URL"
+          --reporters cli,junit
+          --reporter-junit-export integration-report/newman.xml
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: integration-report
+          path: integration-report
+          if-no-files-found: ignore

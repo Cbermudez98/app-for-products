@@ -1,5 +1,3 @@
-"""Crea el secreto de base de datos cuando LocalStack está listo."""
-
 import json
 import os
 
@@ -15,7 +13,6 @@ client = boto3.client(
 
 name = os.environ["SECRET_NAME"]
 
-# Mismas llaves que IDatabaseSecret
 value = json.dumps(
     {
         "host": os.environ["DB_HOST"],

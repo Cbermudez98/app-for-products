@@ -1,7 +1,6 @@
 import { DomainError } from './domain.error';
 
 export interface IValidationIssue {
-  /** Puntero JSON al campo, por ejemplo "#/customer/email". */
   pointer: string;
   detail: string;
 }

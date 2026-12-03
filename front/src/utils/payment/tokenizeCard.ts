@@ -21,7 +21,6 @@ const importPublicKey = (pem: string) => {
   );
 };
 
-// JWE compacto: RSA-OAEP-256 para la llave y A256GCM para el contenido
 const encrypt = async (card: ICard, pem: string) => {
   const header = toBase64Url(
     encoder.encode(JSON.stringify({ alg: "RSA-OAEP-256", enc: "A256GCM" })),
@@ -57,7 +56,6 @@ const encrypt = async (card: ICard, pem: string) => {
   ].join(".");
 };
 
-// La tarjeta va cifrada directo a la pasarela: nunca pasa por nuestra API
 export const tokenizeCard = async (
   card: ICard,
   publicKey: string,

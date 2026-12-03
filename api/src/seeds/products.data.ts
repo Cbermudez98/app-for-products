@@ -1,6 +1,5 @@
 import { IProduct } from '@modules/products/domain/entity/product.entity';
 
-// uuid fijos para que el seed se pueda ejecutar varias veces sin duplicar
 export const PRODUCTS: IProduct[] = [
   {
     uuid: '7d3f1a60-0000-4000-8000-000000000001',
