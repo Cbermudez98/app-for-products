@@ -6,12 +6,15 @@ import { IUseCasePort } from '@modules/core/application/ports/user-case.port';
 import { IEnv } from '@modules/core/infrastructure/config/env.schema';
 import { IPaymentGatewayPort } from '@modules/payments/domain/port/payment-gateway.port';
 import { CustomerEntity } from '@modules/customers/infrastructure/entity/customer.entity';
+import { IShipmentCandidate } from '@modules/deliveries/domain/entity/delivery.entity';
+import { DeliveriesModule } from '@modules/deliveries/infrastructure/deliveries.module';
+import { DeliveryEventEntity } from '@modules/deliveries/infrastructure/entity/delivery-event.entity';
 import { DeliveryEntity } from '@modules/deliveries/infrastructure/entity/delivery.entity';
 import { PaymentsModule } from '@modules/payments/infrastructure/payments.module';
 import { CreateTransactionUseCase } from '../application/create-transaction-use-case';
 import { GetTransactionUseCase } from '../application/get-transaction-use-case';
 import { SyncTransactionUseCase } from '../application/sync-transaction-use-case';
-import { IFees, ITransaction } from '../domain/entity/transaction.entity';
+import { IFees } from '../domain/entity/transaction.entity';
 import { ITransactionPort } from '../domain/port/transaction.port';
 import { TransactionController } from './controllers/transaction.controller';
 import { TransactionEntity } from './entity/transaction.entity';
@@ -25,8 +28,10 @@ import { TransactionService } from './services/transaction.service';
       TransactionEntity,
       CustomerEntity,
       DeliveryEntity,
+      DeliveryEventEntity,
     ]),
     PaymentsModule,
+    DeliveriesModule,
   ],
   providers: [
     TransactionSyncService,
@@ -53,8 +58,13 @@ import { TransactionService } from './services/transaction.service';
       useFactory: (
         transaction: ITransactionPort,
         gateway: IPaymentGatewayPort,
-      ) => new SyncTransactionUseCase(transaction, gateway),
-      inject: [CONSTANTS.TRANSACTION_PORT, CONSTANTS.PAYMENT_GATEWAY_PORT],
+        startShipment: IUseCasePort<IShipmentCandidate, void>,
+      ) => new SyncTransactionUseCase(transaction, gateway, startShipment),
+      inject: [
+        CONSTANTS.TRANSACTION_PORT,
+        CONSTANTS.PAYMENT_GATEWAY_PORT,
+        CONSTANTS.START_SHIPMENT_USE_CASE,
+      ],
     },
     {
       provide: CONSTANTS.CREATE_TRANSACTION_USE_CASE,
@@ -71,11 +81,9 @@ import { TransactionService } from './services/transaction.service';
     },
     {
       provide: CONSTANTS.GET_TRANSACTION_USE_CASE,
-      useFactory: (
-        transaction: ITransactionPort,
-        sync: IUseCasePort<ITransaction, ITransaction>,
-      ) => new GetTransactionUseCase(transaction, sync),
-      inject: [CONSTANTS.TRANSACTION_PORT, CONSTANTS.SYNC_TRANSACTION_USE_CASE],
+      useFactory: (transaction: ITransactionPort) =>
+        new GetTransactionUseCase(transaction),
+      inject: [CONSTANTS.TRANSACTION_PORT],
     },
   ],
   controllers: [TransactionController],

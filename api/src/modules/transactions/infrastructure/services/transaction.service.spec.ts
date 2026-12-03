@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { CustomerEntity } from '@modules/customers/infrastructure/entity/customer.entity';
+import { DeliveryEventEntity } from '@modules/deliveries/infrastructure/entity/delivery-event.entity';
 import { DeliveryEntity } from '@modules/deliveries/infrastructure/entity/delivery.entity';
 import {
   ProductNotFoundError,
@@ -72,7 +73,10 @@ describe('TransactionService', () => {
       countBy: jest.fn().mockResolvedValue(0),
       create: jest.fn((_entity: unknown, data: object) => data),
       save: jest.fn().mockResolvedValue({ uuid: 'customer-1' }),
-      insert: jest.fn().mockResolvedValue(undefined),
+      insert: jest
+        .fn()
+        .mockResolvedValue({ identifiers: [{ uuid: 'delivery-1' }] }),
+      findOneByOrFail: jest.fn().mockResolvedValue({ uuid: 'delivery-1' }),
       update: jest.fn().mockResolvedValue({ affected: 1 }),
       find: jest.fn().mockResolvedValue([pendingEntity]),
       createQueryBuilder: jest.fn().mockReturnValue(queryBuilder),
@@ -118,6 +122,10 @@ describe('TransactionService', () => {
     expect(manager.insert).toHaveBeenCalledWith(DeliveryEntity, {
       ...newTransaction.delivery,
       transactionUuid: 'tx-1',
+    });
+    expect(manager.insert).toHaveBeenCalledWith(DeliveryEventEntity, {
+      deliveryUuid: 'delivery-1',
+      status: 'PENDING',
     });
     expect(result._unsafeUnwrap()).toEqual({
       transaction: expect.objectContaining({
@@ -237,6 +245,10 @@ describe('TransactionService', () => {
       { transactionUuid: 'tx-1' },
       { status: 'ASSIGNED', productUuid: 'product-1' },
     );
+    expect(manager.insert).toHaveBeenCalledWith(DeliveryEventEntity, {
+      deliveryUuid: 'delivery-1',
+      status: 'ASSIGNED',
+    });
     expect(result._unsafeUnwrap().deliveryStatus).toBe('ASSIGNED');
   });
 
@@ -270,6 +282,7 @@ describe('TransactionService', () => {
 
     expect(execute).not.toHaveBeenCalled();
     expect(manager.update).toHaveBeenCalledTimes(1);
+    expect(manager.insert).not.toHaveBeenCalled();
     expect(result._unsafeUnwrap().deliveryStatus).toBe('PENDING');
   });
 });

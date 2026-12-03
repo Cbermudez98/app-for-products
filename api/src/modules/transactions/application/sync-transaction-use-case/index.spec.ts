@@ -1,9 +1,11 @@
 import { errAsync, okAsync } from 'neverthrow';
+import { IUseCasePort } from '@modules/core/application/ports/user-case.port';
+import { IShipmentCandidate } from '@modules/deliveries/domain/entity/delivery.entity';
 import { PaymentResultUnknownError } from '@modules/payments/domain/errors/payment.errors';
 import { IPaymentGatewayPort } from '@modules/payments/domain/port/payment-gateway.port';
 import { ITransaction } from '@modules/transactions/domain/entity/transaction.entity';
 import { ITransactionPort } from '@modules/transactions/domain/port/transaction.port';
-import { SyncTransactionUseCase } from '.';
+import { PAYMENT_TIMEOUT_MS, SyncTransactionUseCase } from '.';
 
 describe('SyncTransactionUseCase', () => {
   const pendingTransaction: ITransaction = {
@@ -33,6 +35,7 @@ describe('SyncTransactionUseCase', () => {
 
   let transactionPort: jest.Mocked<ITransactionPort>;
   let paymentGateway: jest.Mocked<IPaymentGatewayPort>;
+  let startShipment: jest.Mocked<IUseCasePort<IShipmentCandidate, void>>;
   let useCase: SyncTransactionUseCase;
 
   beforeEach(() => {
@@ -51,12 +54,22 @@ describe('SyncTransactionUseCase', () => {
       findByReference: jest.fn(),
     };
 
+    startShipment = { execute: jest.fn() };
+    startShipment.execute.mockReturnValue(okAsync(undefined));
     transactionPort.setGatewayId.mockReturnValue(okAsync(undefined));
     transactionPort.finalize.mockImplementation((_uuid, status) =>
-      okAsync({ ...pendingTransaction, status }),
+      okAsync({
+        ...pendingTransaction,
+        status,
+        deliveryStatus: status === 'APPROVED' ? 'ASSIGNED' : 'CANCELLED',
+      }),
     );
 
-    useCase = new SyncTransactionUseCase(transactionPort, paymentGateway);
+    useCase = new SyncTransactionUseCase(
+      transactionPort,
+      paymentGateway,
+      startShipment,
+    );
   });
 
   afterEach(() => {
@@ -72,6 +85,10 @@ describe('SyncTransactionUseCase', () => {
     expect(transactionPort.setGatewayId).not.toHaveBeenCalled();
     expect(transactionPort.finalize).toHaveBeenCalledWith('tx-1', 'APPROVED');
     expect(result._unsafeUnwrap().status).toBe('APPROVED');
+    expect(startShipment.execute).toHaveBeenCalledWith({
+      transactionUuid: 'tx-1',
+      deliveryStatus: 'ASSIGNED',
+    });
   });
 
   it('finalizes a declined payment', async () => {
@@ -93,6 +110,22 @@ describe('SyncTransactionUseCase', () => {
 
     expect(transactionPort.finalize).not.toHaveBeenCalled();
     expect(result._unsafeUnwrap().status).toBe('PENDING');
+  });
+
+  it('ends in error when the gateway takes more than five minutes', async () => {
+    paymentGateway.getPayment.mockReturnValue(
+      okAsync({ ...approvedPayment, status: 'PENDING' }),
+    );
+
+    const result = await useCase.execute({
+      ...chargedTransaction,
+      createdAt: new Date(Date.now() - PAYMENT_TIMEOUT_MS - 1000),
+    });
+
+    expect(PAYMENT_TIMEOUT_MS).toBe(5 * 60 * 1000);
+    expect(transactionPort.finalize).toHaveBeenCalledWith('tx-1', 'ERROR');
+    expect(startShipment.execute).not.toHaveBeenCalled();
+    expect(result._unsafeUnwrap().status).toBe('ERROR');
   });
 
   it('ignores a transaction that already ended', async () => {
@@ -130,11 +163,9 @@ describe('SyncTransactionUseCase', () => {
 
   it('ends in error when the gateway never registered the payment', async () => {
     paymentGateway.findByReference.mockReturnValue(okAsync(null));
-    const elevenMinutesAgo = new Date(Date.now() - 11 * 60 * 1000);
-
     await useCase.execute({
       ...pendingTransaction,
-      createdAt: elevenMinutesAgo,
+      createdAt: new Date(Date.now() - PAYMENT_TIMEOUT_MS - 1000),
     });
 
     expect(transactionPort.finalize).toHaveBeenCalledWith('tx-1', 'ERROR');

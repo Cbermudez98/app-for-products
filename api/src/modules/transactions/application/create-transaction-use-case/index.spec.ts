@@ -77,7 +77,11 @@ describe('CreateTransactionUseCase', () => {
     );
     transactionPort.setGatewayId.mockReturnValue(okAsync(undefined));
     transactionPort.finalize.mockImplementation((_uuid, status) =>
-      okAsync({ ...pendingTransaction, status }),
+      okAsync({
+        ...pendingTransaction,
+        status,
+        deliveryStatus: status === 'APPROVED' ? 'ASSIGNED' : 'CANCELLED',
+      }),
     );
     paymentGateway.createPayment.mockReturnValue(okAsync(pendingPayment));
 
@@ -106,15 +110,17 @@ describe('CreateTransactionUseCase', () => {
     expect(result._unsafeUnwrap().gatewayId).toBe('gateway-1');
   });
 
-  it('finalizes the transaction when the payment is already approved', async () => {
+  it('leaves an approved payment for the scheduler to confirm', async () => {
     paymentGateway.createPayment.mockReturnValue(
       okAsync({ ...pendingPayment, status: 'APPROVED' }),
     );
 
     const result = await useCase.execute(request);
 
-    expect(transactionPort.finalize).toHaveBeenCalledWith('tx-1', 'APPROVED');
-    expect(result._unsafeUnwrap().status).toBe('APPROVED');
+    expect(transactionPort.finalize).not.toHaveBeenCalled();
+    expect(result._unsafeUnwrap()).toEqual(
+      expect.objectContaining({ status: 'PENDING', gatewayId: 'gateway-1' }),
+    );
   });
 
   it('does not charge twice when the transaction already exists', async () => {

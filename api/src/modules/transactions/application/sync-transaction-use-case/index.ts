@@ -1,12 +1,13 @@
 import { okAsync, type ResultAsync } from 'neverthrow';
 import { IUseCasePort } from '@modules/core/application/ports/user-case.port';
+import { IShipmentCandidate } from '@modules/deliveries/domain/entity/delivery.entity';
 import { IPayment } from '@modules/payments/domain/entity/payment.entity';
 import { IPaymentGatewayPort } from '@modules/payments/domain/port/payment-gateway.port';
 import { DomainError } from '@modules/shared/domain/errors/domain.error';
 import { ITransaction } from '@modules/transactions/domain/entity/transaction.entity';
 import { ITransactionPort } from '@modules/transactions/domain/port/transaction.port';
 
-const NOT_FOUND_LIMIT_MS = 10 * 60 * 1000;
+export const PAYMENT_TIMEOUT_MS = 5 * 60 * 1000;
 
 export class SyncTransactionUseCase implements IUseCasePort<
   ITransaction,
@@ -15,6 +16,7 @@ export class SyncTransactionUseCase implements IUseCasePort<
   constructor(
     private readonly transactionPort: ITransactionPort,
     private readonly paymentGateway: IPaymentGatewayPort,
+    private readonly startShipment: IUseCasePort<IShipmentCandidate, void>,
   ) {}
 
   execute(transaction: ITransaction): ResultAsync<ITransaction, DomainError> {
@@ -45,8 +47,17 @@ export class SyncTransactionUseCase implements IUseCasePort<
 
     return saved.andThen(() =>
       payment.status === 'PENDING'
-        ? okAsync(transaction)
-        : this.transactionPort.finalize(transaction.uuid, payment.status),
+        ? this.expireIfStale(transaction)
+        : this.transactionPort
+            .finalize(transaction.uuid, payment.status)
+            .andThen((finalized) =>
+              this.startShipment
+                .execute({
+                  transactionUuid: finalized.uuid,
+                  deliveryStatus: finalized.deliveryStatus,
+                })
+                .map(() => finalized),
+            ),
     );
   }
 
@@ -54,7 +65,7 @@ export class SyncTransactionUseCase implements IUseCasePort<
     transaction: ITransaction,
   ): ResultAsync<ITransaction, DomainError> {
     const age = Date.now() - transaction.createdAt.getTime();
-    return age > NOT_FOUND_LIMIT_MS
+    return age > PAYMENT_TIMEOUT_MS
       ? this.transactionPort.finalize(transaction.uuid, 'ERROR')
       : okAsync(transaction);
   }

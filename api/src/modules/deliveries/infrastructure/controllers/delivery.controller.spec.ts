@@ -24,6 +24,8 @@ describe('DeliveryController', () => {
       address: 'Calle 1',
       department: 'Antioquia',
       city: 'Medellín',
+      carrier: null,
+      events: [],
     };
     getDelivery.execute.mockReturnValue(okAsync(delivery));
 
