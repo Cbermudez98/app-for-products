@@ -74,10 +74,12 @@ resource "aws_lambda_function" "api" {
       var.environment_variables,
       var.sensitive_environment_variables,
       {
-        NODE_ENV         = "production"
-        SECRET_NAME      = aws_secretsmanager_secret.database.name
-        CORS_ORIGINS     = join(",", var.cors_origins)
-        PUBLIC_BASE_PATH = "/${var.stage_name}"
+        NODE_ENV                    = "production"
+        SECRET_NAME                 = aws_secretsmanager_secret.database.name
+        CORS_ORIGINS                = join(",", var.cors_origins)
+        PUBLIC_BASE_PATH            = "/${var.stage_name}"
+        SHIPMENT_QUEUE_URL          = aws_sqs_queue.shipments.url
+        SHIPMENT_STEP_DELAY_SECONDS = tostring(var.shipment_step_delay_seconds)
       },
     )
   }
