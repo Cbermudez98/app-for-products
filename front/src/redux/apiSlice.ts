@@ -27,7 +27,6 @@ export const apiSlice = createApi({
     }),
     getAcceptance: builder.query<IAcceptance, void>({
       query: () => "/payments/acceptance",
-      // Los tokens de aceptación vencen, no se guardan en caché
       keepUnusedDataFor: 0,
     }),
     getEncryptionKey: builder.query<IEncryptionKey, void>({

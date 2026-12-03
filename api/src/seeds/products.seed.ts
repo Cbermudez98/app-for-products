@@ -10,7 +10,6 @@ const seed = async (): Promise<void> => {
     const repository = dataSource.getRepository(ProductEntity);
     const before = await repository.count();
 
-    // Los productos que ya existen no se modifican
     await repository
       .createQueryBuilder()
       .insert()

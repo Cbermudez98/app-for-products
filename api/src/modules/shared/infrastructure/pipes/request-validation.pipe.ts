@@ -23,7 +23,6 @@ export class RequestValidationPipe extends ValidationPipe {
       transform: true,
       whitelist: true,
       forbidNonWhitelisted: true,
-      // Sin esto, un arreglo como body se salta la validación
       forbidUnknownValues: true,
       stopAtFirstError: true,
       exceptionFactory: (errors) => new DomainValidationError(toIssues(errors)),

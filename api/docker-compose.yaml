@@ -1,6 +1,5 @@
 services:
   secrets-manager:
-    # Versión fija: las más recientes de LocalStack exigen cuenta y auth token
     image: public.ecr.aws/localstack/localstack:4.9.2
     ports:
       - '127.0.0.1:4566:4566'

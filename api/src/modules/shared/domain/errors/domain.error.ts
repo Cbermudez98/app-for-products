@@ -1,4 +1,3 @@
-// Qué pasó, sin saber nada de HTTP
 export type DomainErrorKind =
   | 'VALIDATION'
   | 'NOT_FOUND'
@@ -10,9 +9,7 @@ export type DomainErrorKind =
 
 export abstract class DomainError extends Error {
   abstract readonly kind: DomainErrorKind;
-  /** Identificador estable, en kebab-case. */
   abstract readonly code: string;
-  /** Resumen del tipo de error: no cambia entre ocurrencias. */
   abstract readonly title: string;
 
   constructor(detail: string, options?: ErrorOptions) {

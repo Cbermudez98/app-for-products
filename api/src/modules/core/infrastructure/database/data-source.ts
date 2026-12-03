@@ -37,5 +37,4 @@ const createDataSource = async (): Promise<DataSource> => {
   }
 };
 
-// Usado por el CLI de TypeORM (scripts migration:* del package.json)
 export default createDataSource();

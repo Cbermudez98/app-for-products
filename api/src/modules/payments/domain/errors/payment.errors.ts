@@ -30,7 +30,6 @@ export class PaymentGatewayRefusedError extends DomainError {
   }
 }
 
-/** No se sabe si el cobro alcanzó a crearse. */
 export class PaymentResultUnknownError extends DomainError {
   readonly kind = 'EXTERNAL_TIMEOUT';
   readonly code = 'payment-result-unknown';

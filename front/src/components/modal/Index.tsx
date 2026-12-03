@@ -10,7 +10,6 @@ interface IModalProps {
   variant?: "modal" | "backdrop";
 }
 
-// "modal": ventana centrada. "backdrop": panel que sube desde abajo
 export const Modal = ({
   title,
   children,
@@ -31,7 +30,6 @@ export const Modal = ({
       className={`modal modal--${variant}`}
       aria-label={title}
       onCancel={(event) => {
-        // Escape: el cierre lo decide el componente padre
         event.preventDefault();
         event.stopPropagation();
         if (!isLocked) onClose();

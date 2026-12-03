@@ -1,4 +1,3 @@
-/** Llave con la que se autentica cada petición. */
 export type PaymentAuth = 'merchant' | 'public' | 'private';
 
 export interface IPaymentRequest {

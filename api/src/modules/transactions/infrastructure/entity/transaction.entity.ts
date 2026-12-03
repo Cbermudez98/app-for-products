@@ -14,7 +14,6 @@ import { ProductEntity } from '@modules/products/infrastructure/entity/product.e
 import { CustomerEntity } from '@modules/customers/infrastructure/entity/customer.entity';
 import { DeliveryEntity } from '@modules/deliveries/infrastructure/entity/delivery.entity';
 
-// Postgres devuelve bigint como texto
 const centsTransformer = {
   to: (value: number): number => value,
   from: (value: string): number => Number(value),

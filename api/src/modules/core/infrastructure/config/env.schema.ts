@@ -12,7 +12,6 @@ export interface IEnv {
   DELIVERY_FEE_IN_CENTS: number;
   CORS_ORIGINS: string;
   PUBLIC_BASE_PATH: string;
-  // Solo en local (LocalStack). El SDK de AWS la lee directo de process.env
   AWS_ENDPOINT_URL_SECRETS_MANAGER?: string;
 }
 

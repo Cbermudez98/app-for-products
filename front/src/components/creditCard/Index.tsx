@@ -20,7 +20,6 @@ export const CreditCard = ({
   const cardRef = useRef<HTMLDivElement>(null);
   const previousBrand = useRef(brand);
 
-  // Giro 3D solo cuando cambia la marca detectada
   useEffect(() => {
     if (previousBrand.current === brand) return;
     previousBrand.current = brand;
