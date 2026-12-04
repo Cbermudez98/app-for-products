@@ -12,6 +12,7 @@ export const DeliveryTracking = ({
   const { t, locale } = useTranslation();
   const current = TRACKING_STEPS.indexOf(delivery.status);
   const { carrier } = delivery;
+  const isOnTheWay = delivery.status !== "DELIVERED";
 
   return (
     <div className="delivery-tracking">
@@ -52,7 +53,7 @@ export const DeliveryTracking = ({
             name: carrier.driverName,
             plate: carrier.vehiclePlate,
           })}
-          {delivery.status !== "DELIVERED" && (
+          {isOnTheWay && (
             <>
               <br />
               {t("tracking.estimated", {
@@ -61,6 +62,9 @@ export const DeliveryTracking = ({
             </>
           )}
         </p>
+      )}
+      {isOnTheWay && (
+        <p className="delivery-tracking__note">{t("tracking.simulation")}</p>
       )}
     </div>
   );

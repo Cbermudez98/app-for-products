@@ -153,6 +153,8 @@ export const es = {
   "tracking.carrier": "{company} · Guía {trackingNumber}",
   "tracking.driver": "Conductor: {name} ({plate})",
   "tracking.estimated": "Entrega estimada: {date}",
+  "tracking.simulation":
+    "Este envío es una simulación: pasa de un estado al siguiente cada minuto.",
 };
 
 export type MessageKey = keyof typeof es;
@@ -314,4 +316,6 @@ export const en: Messages = {
   "tracking.carrier": "{company} · Tracking {trackingNumber}",
   "tracking.driver": "Driver: {name} ({plate})",
   "tracking.estimated": "Estimated delivery: {date}",
+  "tracking.simulation":
+    "This shipment is simulated: it moves to the next status every minute.",
 };
