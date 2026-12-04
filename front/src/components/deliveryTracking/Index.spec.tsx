@@ -78,4 +78,22 @@ describe("DeliveryTracking", () => {
 
     expect(screen.queryByText(/Guía/)).not.toBeInTheDocument();
   });
+
+  it("explains that the shipment moves one status per minute", () => {
+    render(<DeliveryTracking delivery={delivery} />);
+
+    expect(
+      screen.getByText(
+        "Este envío es una simulación: pasa de un estado al siguiente cada minuto.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("hides the explanation once the package is delivered", () => {
+    render(
+      <DeliveryTracking delivery={{ ...delivery, status: "DELIVERED" }} />,
+    );
+
+    expect(screen.queryByText(/simulación/)).not.toBeInTheDocument();
+  });
 });
